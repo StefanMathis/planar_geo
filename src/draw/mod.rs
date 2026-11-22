@@ -20,3 +20,6 @@ pub use intersection::*;
 
 pub mod drawable;
 pub use drawable::*;
+
+#[doc(hidden)]
+pub use cairo;
