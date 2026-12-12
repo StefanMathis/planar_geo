@@ -12,11 +12,13 @@
 [`Transformation`]: crate::Transformation
 [`DEFAULT_EPSILON`]: crate::DEFAULT_EPSILON
 [`DEFAULT_MAX_RELATIVE`]: crate::DEFAULT_MAX_RELATIVE
-[`ToleranceContext`]: crate::ToleranceContext
-[`with_tolerance`]: crate::WithTolerance::with_tolerance
+[`Context`]: crate::Context
+[`with_tolerance`]: crate::WithContext::with_tolerance
+[`in_parallel`]: https://docs.rs/planar_geo/latest/planar_geo/trait.WithContext.html#method.in_parallel
+[`in_parallel_mut`]: https://docs.rs/planar_geo/latest/planar_geo/trait.WithContext.html#method.in_parallel_mut
 [crate_index]: crate
-[draw]: crate::draw
-[`Context`]: https://gtk-rs.org/gtk-rs-core/stable/latest/docs/cairo/struct.Context.html
+[draw]: https://docs.rs/planar_geo/latest/planar_geo/draw/
+[`cairo::Context`]: https://gtk-rs.org/gtk-rs-core/stable/latest/docs/cairo/struct.Context.html
 [cairo]: https://gtk-rs.org/gtk-rs-core/stable/latest/docs/cairo
 [approxim]: https://docs.rs/approxim/latest/approxim/
 [serde]: serde
@@ -38,6 +40,9 @@ doc = ::embed_doc_image::embed_image!("intersection_composites.svg", "docs/img/i
 #![deny(missing_docs)]
 
 use bounding_box::BoundingBox;
+
+// Shared sequential and Rayon dispatch for queries and in-place transformations.
+mod execution;
 
 // Base
 pub mod error;
@@ -69,10 +74,10 @@ the [`relative_eq`](approxim::relative_eq) macro from the
 [approxim](https://docs.rs/approxim/latest/approxim/) crate,
 which requires specifying an absolute tolerance `epsilon` and a relative
 tolerance `max_relative`. If those tolerances aren't explicitly provided via a
-[`ToleranceContext`], this constant is used for `epsilon` (and
+[`Context`], this constant is used for `epsilon` (and
 [`DEFAULT_MAX_RELATIVE`] for `max_relative`). These defaults have been chosen
 to provide "intuitive" behaviour of the aforementioned methods. See
-[`ToleranceContext`] for more information.
+[`Context`] for more information.
 
 The value of this constant is the square root of the machine precision
 (`f64::EPSILON.sqrt()`).
@@ -88,18 +93,19 @@ the [`relative_eq`](approxim::relative_eq) macro from the
 [approxim](https://docs.rs/approxim/latest/approxim/) crate,
 which requires specifying an absolute tolerance `epsilon` and a relative
 tolerance `max_relative`. If those tolerances aren't explicitly provided via a
-[`ToleranceContext`], this constant is used for `max_relative` (and
+[`Context`], this constant is used for `max_relative` (and
 [`DEFAULT_EPSILON`] for `epsilon`). These defaults have been chosen to provide
-"intuitive" behaviour of the aforementioned methods. See [`ToleranceContext`]
+"intuitive" behaviour of the aforementioned methods. See [`Context`]
 for more information.
  */
 pub const DEFAULT_MAX_RELATIVE: f64 = 1e-8;
 
 /**
-A tolerance context wrapper around a geometric object that allows specifying
-custom tolerances for geometric operations such as intersection calculation.
-Tolerance contexts are usually created with the
-[`with_tolerance`](WithTolerance::with_tolerance) method.
+Settings for geometric queries on a borrowed object.
+
+Use [`WithContext::with_tolerance`] to customize floating-point comparisons.
+With the `rayon` feature, use `in_parallel()` to request parallel execution.
+The settings can be applied in either order. Queries run sequentially by default.
 
 Various methods within this crate (such as the `covers` or `intersections_`
 methods from the [`Primitive`](crate::primitive::Primitive) and
@@ -116,9 +122,7 @@ Therefore, the aforementioned methods use the
 when comparing floats, which requires specifying an absolute tolerance `epsilon`
 and a relative tolerance `max_relative`. These default to [`DEFAULT_EPSILON`]
 and [`DEFAULT_MAX_RELATIVE`], but can be overwritten by using a
-[`ToleranceContext`]. This context can be created via the
-[`WithTolerance::with_tolerance`] trait method which is implemented for all
-geometric types:
+[`Context`]. Use [`WithContext::with_tolerance`] to create one:
 
 ```
 use planar_geo::prelude::*;
@@ -132,9 +136,8 @@ assert!(!line_segment.covers(&[0.5, 0.5]));
 assert!(line_segment.with_tolerance(1.0, DEFAULT_MAX_RELATIVE).covers(&[0.5, 0.5]));
 ```
 
-In this case, [`WithTolerance::with_tolerance`] creates a
-[`ToleranceContext<LineSegment>`] which can be used for one-off calculations as
-shown above, but is also be reusable across multiple operations:
+In this case, [`WithContext::with_tolerance`] creates a
+[`Context<LineSegment>`] for one-off calculations or repeated queries:
 
 ```
 use planar_geo::prelude::*;
@@ -184,45 +187,162 @@ point numbers, particularly when comparing them:
 - [The Floating Point Guide - Comparison](https://floating-point-gui.de/errors/comparison/)
 - [What Every Computer Scientist Should Know About Floating-Point Arithmetic](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html)
 */
-pub struct ToleranceContext<'p, T> {
+pub struct Context<'p, T> {
     /// A reference to the geometric object to which this context applies.
     ///
     /// Usually, the context is created by calling
-    /// [`with_tolerance`](WithTolerance::with_tolerance) on this object.
+    /// [`with_tolerance`](WithContext::with_tolerance) on this object.
     pub inner: &'p T,
     /// The absolute tolerance used within the context.
     pub epsilon: f64,
     /// The relative tolerance used within the context.
     pub max_relative: f64,
+    /// Whether to request parallel execution for operations that support it.
+    ///
+    /// Without the `rayon` feature, operations run sequentially.
+    pub in_parallel: bool,
+}
+
+impl<T> Context<'_, T> {
+    /// Sets the tolerances for subsequent queries, preserving the execution preference.
+    pub fn with_tolerance(mut self, epsilon: f64, max_relative: f64) -> Self {
+        self.epsilon = epsilon;
+        self.max_relative = max_relative;
+        self
+    }
+
+    /// Requests parallel execution, preserving the tolerances.
+    ///
+    /// Available with the `rayon` feature.
+    #[cfg(feature = "rayon")]
+    pub fn in_parallel(mut self) -> Self {
+        self.in_parallel = true;
+        self
+    }
+}
+
+/// Compatibility name for [`Context`].
+pub type ToleranceContext<'p, T> = Context<'p, T>;
+
+/// Execution settings for in-place transformations on a borrowed object.
+///
+/// Use `in_parallel_mut()` with the `rayon` feature to request parallel transformations.
+pub struct ContextMut<'p, T> {
+    /// The geometric object to transform.
+    pub inner: &'p mut T,
+    /// Whether to request parallel execution for transformations that support it.
+    ///
+    /// Without the `rayon` feature, transformations run sequentially.
+    pub in_parallel: bool,
+}
+
+impl<T: WithContext + Transformation> Transformation for ContextMut<'_, T> {
+    fn translate(&mut self, shift: [f64; 2]) {
+        self.inner
+            .transform(execution::Transform::Translate(shift), self.in_parallel);
+    }
+
+    fn rotate(&mut self, center: [f64; 2], angle: f64) {
+        self.inner.transform(
+            execution::Transform::Rotate(center, angle),
+            self.in_parallel,
+        );
+    }
+
+    fn scale(&mut self, factor: f64) {
+        self.inner
+            .transform(execution::Transform::Scale(factor), self.in_parallel);
+    }
+
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
+        self.inner.transform(
+            execution::Transform::LineReflection(start, stop),
+            self.in_parallel,
+        );
+    }
 }
 
 pub(crate) mod private {
-    /// Sealed trait for `Composite`, `Primitive` and `WithTolerance` to prevent
+    /// Sealed trait for `Composite`, `Primitive` and `WithContext` to prevent
     /// implementation of the traits outside the crate.
-    pub trait Sealed {}
+    pub trait Sealed {
+        fn transform(&mut self, operation: crate::execution::Transform, _in_parallel: bool)
+        where
+            Self: super::Transformation,
+        {
+            operation.apply(self);
+        }
+    }
 }
 
-/// Provides [`with_tolerance`](Self::with_tolerance) for creating a
-/// [`ToleranceContext`] with custom floating-point tolerances.
+/// Creates a context for geometric operations with custom tolerances or parallel execution.
 ///
-/// See [`ToleranceContext`] for details and examples.
-pub trait WithTolerance: Sized + private::Sealed {
-    /// Wraps `self` in a [`ToleranceContext`] using the specified `epsilon` and
+/// See [`Context`] for details and examples.
+pub trait WithContext: Sized + private::Sealed {
+    /// Wraps `self` in a [`Context`] using the specified `epsilon` and
     /// `max_relative` tolerances.
     ///
     /// The resulting context applies these tolerances to floating-point
     /// comparisons performed by geometric operations such as containment and
     /// intersection calculations.
     ///
-    /// See [`ToleranceContext`] for details and examples.
-    fn with_tolerance<'a>(&'a self, epsilon: f64, max_relative: f64) -> ToleranceContext<'a, Self> {
-        ToleranceContext {
+    /// See [`Context`] for details and examples.
+    fn with_tolerance(&self, epsilon: f64, max_relative: f64) -> Context<'_, Self> {
+        Context {
             inner: self,
             epsilon,
             max_relative,
+            in_parallel: false,
+        }
+    }
+
+    /// Requests parallel queries with the default tolerances.
+    ///
+    /// Available with the `rayon` feature. Queries without a parallel
+    /// implementation still run sequentially.
+    ///
+    /// ```
+    /// use planar_geo::prelude::*;
+    ///
+    /// let contour = Contour::new(Polysegment::from_points(&[
+    ///     [0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0],
+    /// ]));
+    /// let line = Line::from_point_angle([0.5, 0.5], 0.0);
+    ///
+    /// assert_eq!(contour.in_parallel().intersections(&line).len(), 2);
+    /// ```
+    #[cfg(feature = "rayon")]
+    fn in_parallel(&self) -> Context<'_, Self> {
+        self.with_tolerance(DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+            .in_parallel()
+    }
+
+    /// Requests parallel execution for in-place transformations.
+    ///
+    /// Available with the `rayon` feature. Composite transformations can
+    /// process independent components in parallel.
+    ///
+    /// ```
+    /// use planar_geo::prelude::*;
+    ///
+    /// let mut path = Polysegment::from_points(&[[0.0, 0.0], [1.0, 0.0]]);
+    /// path.in_parallel_mut().translate([1.0, 1.0]);
+    /// assert_eq!(path.segments().next().unwrap().start(), [1.0, 1.0]);
+    /// ```
+    #[cfg(feature = "rayon")]
+    fn in_parallel_mut(&mut self) -> ContextMut<'_, Self>
+    where
+        Self: Transformation,
+    {
+        ContextMut {
+            inner: self,
+            in_parallel: true,
         }
     }
 }
+
+/// Compatibility name for [`WithContext`].
+pub use WithContext as WithTolerance;
 
 /**
 Affine transformations for geometric types.

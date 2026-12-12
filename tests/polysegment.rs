@@ -1,5 +1,6 @@
 use approxim::{assert_abs_diff_eq, assert_relative_eq};
 use planar_geo::{polysegment::area_signed, prelude::*};
+#[cfg(feature = "rayon")]
 use rayon::prelude::*;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
@@ -426,9 +427,13 @@ fn test_self_intersection() {
         let intersections = polysegment.intersections_polysegment(&polysegment);
         assert_eq!(intersections.count(), 1);
 
-        // Intersect the line with itself
-        let intersections = polysegment.intersections_polysegment_par(&polysegment);
-        assert_eq!(intersections.count(), 1);
+        #[cfg(feature = "rayon")]
+        assert_eq!(
+            polysegment
+                .intersections_polysegment_par(&polysegment)
+                .count(),
+            1,
+        );
     }
 }
 

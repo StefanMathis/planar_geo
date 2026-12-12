@@ -284,7 +284,7 @@ planar_geo aims to strike a balance between convenience and control in this
 matter: By default, the [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`]
 tolerances are used, which are selected to provide reasonable behaviour for
 normal use cases. If it is necessary to customize the tolerances, a
-[`ToleranceContext`] can be inserted via [`with_tolerance`]:
+[`Context`] can be created with [`with_tolerance`]:
 
 ```rust
 use planar_geo::prelude::*;
@@ -330,6 +330,74 @@ is therefore recommended to use the defaults.
 
 # Features
 
+## Parallel execution
+
+Enable the `rayon` feature to opt into parallel execution:
+
+```toml
+planar_geo = { version = "0.7", features = ["rayon"] }
+```
+
+Queries and in-place transformations run sequentially by default. Call
+[`in_parallel`] for a query or [`in_parallel_mut`] for an in-place
+transformation. These methods are only available with the `rayon` feature.
+Operations on a single primitive, such as translating a line segment, still
+run sequentially.
+
+```rust
+# #[cfg(feature = "rayon")]
+# {
+use planar_geo::prelude::*;
+
+let mut contour = Contour::new(Polysegment::from_points(&[
+    [0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0],
+]));
+let point = [-1e-5, -1e-5];
+
+assert!(contour.with_tolerance(1e-4, 1e-4).in_parallel().covers(&point).is_ok());
+assert!(contour.in_parallel().with_tolerance(1e-4, 1e-4).covers(&point).is_ok());
+
+contour.in_parallel_mut().translate([1.0, 1.0]);
+assert!(contour.contains(&[1.5, 1.5]).is_ok());
+# }
+```
+
+In [Relationships between geometric entities](#intersections-containment-coverage---relationships-between-geometric-entities),
+we used `polysegment.intersections(&shape)` to find where a polysegment crosses
+a shape. With `rayon` enabled, it is possible to use
+`polysegment.in_parallel().intersections(&shape)` for running the same
+calculation in parallel. Note that the order of returned intersections may
+differ from that of the serial computation.
+
+The `rayon` feature also provides parallel iterator equivalents for the
+specialized intersection methods, such as `intersections_line_par()` for
+`intersections_line()`. If you only need a count, the parallel iterator avoids
+allocating a `Vec` for the results. Call these methods without `in_parallel()`.
+
+To run this example, add `rayon = "1"` to your own dependencies. The Rayon
+prelude brings parallel iterator methods such as `count()` into scope.
+
+```rust
+# #[cfg(feature = "rayon")]
+# {
+use planar_geo::prelude::*;
+use rayon::prelude::*;
+
+let contour = Contour::new(Polysegment::from_points(&[
+    [0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0],
+]));
+
+assert_eq!(contour.intersections_point_par(&[0.5, 0.0]).count(), 1);
+
+let line = Line::from_point_angle([0.5, 0.5], 0.0);
+assert_eq!(contour.intersections_line_par(&line).count(), 2);
+# }
+```
+
+When `convex_hull` is also enabled, `rayon` parallelizes the divide-and-conquer
+step of the `planar_convex_hull` algorithm. Call `convex_hull()` as usual; this
+does not require an `in_parallel()` context.
+
 ## Convex hull
 
 When the `convex_hull` feature is enabled (true by default), [`Contour`]
@@ -346,8 +414,8 @@ deserialized using the [serde](https://crates.io/crates/serde) crate.
 
 When the `cairo` feature is enabled, all geometric objects have a `draw`
 method which can be used to draw them onto a 
-[cairo](https://gtk-rs.org/gtk-rs-core/stable/latest/docs/cairo/) [`Context`].
-See the [module-level documentation](draw)
+[cairo](https://gtk-rs.org/gtk-rs-core/stable/latest/docs/cairo/) [`cairo::Context`].
+See the [module-level documentation][draw]
 for more. All images used in the documentation were created using this
 functionality.
 

@@ -12,16 +12,17 @@ usage.
  */
 
 use crate::CentroidData;
-use crate::ToleranceContext;
-use crate::WithTolerance;
+use crate::Context;
+use crate::WithContext;
 use crate::composite::*;
+use crate::contour::Contour;
 use crate::error::ShapeConstructorError;
 use crate::geometry::GeometryRef;
 use crate::polysegment::Polysegment;
 use crate::segment::{Segment, SegmentRef};
 use crate::{DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE};
-use crate::{Transformation, contour::Contour};
 use bounding_box::{BoundingBox, ToBoundingBox};
+#[cfg(feature = "rayon")]
 use rayon::prelude::*;
 
 #[cfg(feature = "serde")]
@@ -181,10 +182,8 @@ impl Shape {
         }
 
         // Check if the shape intersects itself
-        if let Some(intersection) = this
-            .intersections_shape_par(&this)
-            .find_map_any(|v| Some(v))
-        {
+        let intersection = this.intersections_shape(&this).next();
+        if let Some(intersection) = intersection {
             return Err(ShapeConstructorError::Intersection {
                 input: this.0,
                 intersection,
@@ -226,10 +225,8 @@ impl Shape {
                 idx: 0,
             });
         }
-        if let Some(i) = outer
-            .intersections_contour_par(&outer)
-            .find_map_any(|v| Some(v))
-        {
+        let intersection = outer.intersections_contour(&outer).next();
+        if let Some(i) = intersection {
             return Err(ShapeConstructorError::Intersection {
                 input: vec![outer],
                 intersection: Intersection {
@@ -314,13 +311,25 @@ impl Shape {
     ```
      */
     pub fn area(&self) -> f64 {
+        self.area_with_execution(false)
+    }
+
+    fn area_with_execution(&self, in_parallel: bool) -> f64 {
         let contour_area = self.contour().area();
-        let holes: f64 = self
-            .holes()
-            .par_iter()
-            .map(|polysegment| return polysegment.area())
-            .sum();
-        return contour_area - holes;
+        let holes: f64 = crate::execution::dispatch!(
+            in_parallel,
+            self.holes().iter().map(Contour::area).sum(),
+            self.holes().par_iter().map(Contour::area).sum(),
+        );
+        contour_area - holes
+    }
+
+    fn centroid_data(&self, in_parallel: bool) -> CentroidData {
+        let contour_centroid = self.contour().polysegment().centroid_data(in_parallel);
+        self.holes()
+            .iter()
+            .map(|contour| contour.polysegment().centroid_data(in_parallel))
+            .fold(contour_centroid, |prev, curr| prev.subtract(&curr))
     }
 
     /**
@@ -366,10 +375,8 @@ impl Shape {
         }
 
         // Is the hole self-intersecting?
-        if let Some(i) = hole
-            .intersections_contour_par(&hole)
-            .find_map_any(|v| Some(v))
-        {
+        let intersection = hole.intersections_contour(&hole).next();
+        if let Some(i) = intersection {
             return Err(ShapeConstructorError::Intersection {
                 input: hole,
                 intersection: Intersection {
@@ -410,10 +417,8 @@ impl Shape {
             }
         }
 
-        if let Some(intersection) = self
-            .intersections_contour_par(&hole)
-            .find_map_any(|v| Some(v))
-        {
+        let intersection = self.intersections_contour(&hole).next();
+        if let Some(intersection) = intersection {
             return Err(ShapeConstructorError::Intersection {
                 input: hole,
                 intersection,
@@ -486,10 +491,19 @@ impl Shape {
     }
 }
 
-impl crate::private::Sealed for Shape {}
-impl<'p> crate::private::Sealed for ToleranceContext<'p, Shape> {}
+impl crate::private::Sealed for Shape {
+    fn transform(&mut self, operation: crate::execution::Transform, in_parallel: bool) {
+        let apply = |contour: &mut Contour| contour.transform(operation, in_parallel);
+        crate::execution::dispatch!(
+            in_parallel,
+            self.0.iter_mut().for_each(apply),
+            self.0.par_iter_mut().for_each(apply),
+        );
+    }
+}
+impl<'p> crate::private::Sealed for Context<'p, Shape> {}
 
-impl WithTolerance for Shape {}
+impl WithContext for Shape {}
 
 impl Composite for Shape {
     fn segment(&self, key: SegmentKey) -> Option<&crate::segment::Segment> {
@@ -514,6 +528,7 @@ impl Composite for Shape {
         });
     }
 
+    #[cfg(feature = "rayon")]
     fn par_iter<'a>(
         &'a self,
     ) -> impl ParallelIterator<Item = (SegmentKey, &'a crate::segment::Segment)> {
@@ -547,6 +562,7 @@ impl Composite for Shape {
         self.intersections_polysegment_tol(polysegment, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_polysegment_par<'a>(
         &'a self,
         polysegment: &'a Polysegment,
@@ -561,6 +577,7 @@ impl Composite for Shape {
         self.intersections_contour_tol(contour, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_contour_par<'a>(
         &'a self,
         contour: &'a Contour,
@@ -575,6 +592,7 @@ impl Composite for Shape {
         self.intersections_shape_tol(shape, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_shape_par<'a>(
         &'a self,
         shape: &'a crate::prelude::Shape,
@@ -589,6 +607,7 @@ impl Composite for Shape {
         self.intersections_point_tol(point, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_point_par<'a>(
         &'a self,
         point: &[f64; 2],
@@ -603,6 +622,7 @@ impl Composite for Shape {
         self.intersections_line_tol(line, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_line_par<'a>(
         &'a self,
         line: &'a crate::prelude::Line,
@@ -617,6 +637,7 @@ impl Composite for Shape {
         self.intersections_segment_tol(segment, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_segment_par<'a, T>(
         &'a self,
         segment: T,
@@ -634,9 +655,10 @@ impl Composite for Shape {
     where
         Self: Sized,
     {
-        self.intersections_tol(other, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+        GeometryRef::from(self).intersections(other)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_par<'a, T: Into<crate::geometry::GeometryRef<'a>>>(
         &self,
         other: T,
@@ -644,11 +666,11 @@ impl Composite for Shape {
     where
         Self: Sized,
     {
-        self.intersections_par_tol(other, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+        GeometryRef::from(self).intersections_par(other)
     }
 }
 
-impl<'c> Composite for ToleranceContext<'c, Shape> {
+impl<'c> Composite for Context<'c, Shape> {
     fn segment(&self, key: SegmentKey) -> Option<&Segment> {
         self.inner.segment(key)
     }
@@ -657,6 +679,7 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
         self.inner.iter()
     }
 
+    #[cfg(feature = "rayon")]
     fn par_iter<'a>(&'a self) -> impl ParallelIterator<Item = (SegmentKey, &'a Segment)> {
         self.inner.par_iter()
     }
@@ -666,22 +689,22 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
     }
 
     fn centroid(&self) -> [f64; 2] {
-        self.inner.centroid()
+        self.inner.centroid_data(self.in_parallel).into()
     }
 
     fn contains<'a, T: Into<GeometryRef<'a>>>(&self, other: T) -> Result<Contained, NotContained> {
         self.inner
-            .contains_tol(other, self.epsilon, self.max_relative)
+            .contains_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
     fn contains_any<'a, T: Into<GeometryRef<'a>>>(&self, other: T) -> Result<Overlap, NoOverlap> {
         self.inner
-            .contains_any_tol(other, self.epsilon, self.max_relative)
+            .contains_any_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
     fn covers<'a, T: Into<GeometryRef<'a>>>(&self, other: T) -> Result<Covered, NotCovered> {
         self.inner
-            .covers_tol(other, self.epsilon, self.max_relative)
+            .covers_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
     fn intersections_polysegment<'a>(
@@ -700,6 +723,7 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
             .intersections_contour_tol(contour, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_contour_par<'a>(
         &'a self,
         contour: &'a Contour,
@@ -708,6 +732,7 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
             .intersections_contour_par_tol(contour, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_polysegment_par<'a>(
         &'a self,
         polysegment: &'a Polysegment,
@@ -724,6 +749,7 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
             .intersections_shape_tol(shape, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_shape_par<'a>(
         &'a self,
         shape: &'a crate::prelude::Shape,
@@ -740,6 +766,7 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
             .intersections_point_tol(point, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_point_par<'a>(
         &'a self,
         point: &[f64; 2],
@@ -756,6 +783,7 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
             .intersections_line_tol(line, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_line_par<'a>(
         &'a self,
         line: &'a crate::prelude::Line,
@@ -772,6 +800,7 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
             .intersections_segment_tol(segment, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_segment_par<'a, T>(
         &'a self,
         segment: T,
@@ -790,10 +819,15 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
     where
         Self: Sized,
     {
-        self.inner
-            .intersections_tol(other, self.epsilon, self.max_relative)
+        GeometryRef::from(self.inner).intersections_tol(
+            other,
+            self.epsilon,
+            self.max_relative,
+            self.in_parallel,
+        )
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_par<'a, T: Into<crate::geometry::GeometryRef<'a>>>(
         &self,
         other: T,
@@ -801,8 +835,12 @@ impl<'c> Composite for ToleranceContext<'c, Shape> {
     where
         Self: Sized,
     {
-        self.inner
-            .intersections_par_tol(other, self.epsilon, self.max_relative)
+        GeometryRef::from(self.inner).intersections_tol(
+            other,
+            self.epsilon,
+            self.max_relative,
+            true,
+        )
     }
 }
 
@@ -831,6 +869,7 @@ impl CompositeWithTol for Shape {
             })
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_polysegment_par_tol<'a>(
         &'a self,
         polysegment: &'a crate::prelude::Polysegment,
@@ -888,6 +927,7 @@ impl CompositeWithTol for Shape {
             })
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_shape_par_tol<'a>(
         &'a self,
         shape: &'a Shape,
@@ -926,32 +966,34 @@ impl CompositeWithTol for Shape {
         point: &[f64; 2],
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        match self
-            .contours()
-            .par_iter()
-            .enumerate()
-            .find_map_any(|(i, c)| {
-                if i == 0 {
-                    // Special handling of outer contour
-                    if let Err(noc) = c.contains_point_tol(point, epsilon, max_relative) {
-                        return Some(noc);
-                    }
-                } else {
-                    if let Ok(con) = c.covers_point_tol(point, epsilon, max_relative) {
-                        match con {
-                            Covered::Inside => return Some(NotContained::InsideHole(i)),
-                            Covered::OnBoundary(segment_key) => {
-                                return Some(NotContained::OnBoundary(SegmentKey {
-                                    contour_idx: i,
-                                    segment_idx: segment_key.segment_idx,
-                                }));
-                            }
+        let find = |(i, c): (usize, &Contour)| {
+            if i == 0 {
+                // Special handling of outer contour
+                if let Err(noc) = c.contains_point_tol(point, epsilon, max_relative, in_parallel) {
+                    return Some(noc);
+                }
+            } else {
+                if let Ok(con) = c.covers_point_tol(point, epsilon, max_relative, in_parallel) {
+                    match con {
+                        Covered::Inside => return Some(NotContained::InsideHole(i)),
+                        Covered::OnBoundary(segment_key) => {
+                            return Some(NotContained::OnBoundary(SegmentKey {
+                                contour_idx: i,
+                                segment_idx: segment_key.segment_idx,
+                            }));
                         }
                     }
                 }
-                return None;
-            }) {
+            }
+            return None;
+        };
+        match crate::execution::dispatch!(
+            in_parallel,
+            self.contours().iter().enumerate().find_map(find),
+            self.contours().par_iter().enumerate().find_map_first(find),
+        ) {
             Some(n) => Err(n),
             None => Ok(Contained::Inside),
         }
@@ -962,26 +1004,31 @@ impl CompositeWithTol for Shape {
         segment: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained> {
         let segment: SegmentRef = segment.into();
-        match self
-            .contours()
-            .par_iter()
-            .enumerate()
-            .find_map_any(|(i, c)| {
-                if i == 0 {
-                    // Special handling of outer contour
-                    if let Err(noc) = c.contains_segment_tol(segment.clone(), epsilon, max_relative)
-                    {
-                        return Some(noc);
-                    }
-                } else {
-                    if let Ok(_) = c.covers_segment_tol(segment.clone(), epsilon, max_relative) {
-                        return Some(NotContained::InsideHole(i));
-                    }
+        let find = |(i, c): (usize, &Contour)| {
+            if i == 0 {
+                // Special handling of outer contour
+                if let Err(noc) =
+                    c.contains_segment_tol(segment.clone(), epsilon, max_relative, in_parallel)
+                {
+                    return Some(noc);
                 }
-                return None;
-            }) {
+            } else {
+                if let Ok(_) =
+                    c.covers_segment_tol(segment.clone(), epsilon, max_relative, in_parallel)
+                {
+                    return Some(NotContained::InsideHole(i));
+                }
+            }
+            return None;
+        };
+        match crate::execution::dispatch!(
+            in_parallel,
+            self.contours().iter().enumerate().find_map(find),
+            self.contours().par_iter().enumerate().find_map_first(find),
+        ) {
             Some(n) => Err(n),
             None => Ok(Contained::Inside),
         }
@@ -992,29 +1039,34 @@ impl CompositeWithTol for Shape {
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained> {
         match other.into() {
-            GeometryRef::Point(pt) => self.contains_point_tol(pt, epsilon, max_relative),
+            GeometryRef::Point(pt) => {
+                self.contains_point_tol(pt, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::ArcSegment(arc_segment) => {
-                self.contains_segment_tol(arc_segment, epsilon, max_relative)
+                self.contains_segment_tol(arc_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::LineSegment(line_segment) => {
-                self.contains_segment_tol(line_segment, epsilon, max_relative)
+                self.contains_segment_tol(line_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Line(_) => Err(NotContained::OutsideBoundingBox),
             GeometryRef::Segment(segment) => {
-                self.contains_segment_tol(segment, epsilon, max_relative)
+                self.contains_segment_tol(segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Polysegment(polysegment) => {
-                self.contains_polysegment_tol(polysegment, epsilon, max_relative)
+                self.contains_polysegment_tol(polysegment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Contour(contour) => {
-                self.contains_contour_tol(contour, epsilon, max_relative)
+                self.contains_contour_tol(contour, epsilon, max_relative, in_parallel)
             }
-            GeometryRef::Shape(shape) => self.contains_shape_tol(shape, epsilon, max_relative),
+            GeometryRef::Shape(shape) => {
+                self.contains_shape_tol(shape, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::BoundingBox(bounding_box) => {
                 let contour = Contour::from(bounding_box);
-                self.contains_contour_tol(&contour, epsilon, max_relative)
+                self.contains_contour_tol(&contour, epsilon, max_relative, in_parallel)
             }
         }
     }
@@ -1024,24 +1076,26 @@ impl CompositeWithTol for Shape {
         point: &[f64; 2],
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
-        match self
-            .contours()
-            .par_iter()
-            .enumerate()
-            .find_map_any(|(i, c)| {
-                if i == 0 {
-                    // Special handling of outer contour
-                    if let Err(noc) = c.covers_point_tol(point, epsilon, max_relative) {
-                        return Some(noc);
-                    }
-                } else {
-                    if let Ok(_) = c.contains_point_tol(point, epsilon, max_relative) {
-                        return Some(NotCovered::InsideHole(i));
-                    }
+        let find = |(i, c): (usize, &Contour)| {
+            if i == 0 {
+                // Special handling of outer contour
+                if let Err(noc) = c.covers_point_tol(point, epsilon, max_relative, in_parallel) {
+                    return Some(noc);
                 }
-                return None;
-            }) {
+            } else {
+                if let Ok(_) = c.contains_point_tol(point, epsilon, max_relative, in_parallel) {
+                    return Some(NotCovered::InsideHole(i));
+                }
+            }
+            return None;
+        };
+        match crate::execution::dispatch!(
+            in_parallel,
+            self.contours().iter().enumerate().find_map(find),
+            self.contours().par_iter().enumerate().find_map_first(find),
+        ) {
             Some(n) => Err(n),
             None => Ok(Covered::Inside),
         }
@@ -1052,16 +1106,20 @@ impl CompositeWithTol for Shape {
         segment: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
         let segment: SegmentRef = segment.into();
 
-        let result = self
-            .contour()
-            .covers_segment_tol(segment.clone(), epsilon, max_relative)?;
+        let result = self.contour().covers_segment_tol(
+            segment.clone(),
+            epsilon,
+            max_relative,
+            in_parallel,
+        )?;
 
         for (i, hole) in self.holes().iter().enumerate() {
             if hole
-                .contains_any_segment_tol(segment.clone(), epsilon, max_relative)
+                .contains_any_segment_tol(segment.clone(), epsilon, max_relative, in_parallel)
                 .is_ok()
             {
                 return Err(NotCovered::InsideHole(i));
@@ -1075,30 +1133,34 @@ impl CompositeWithTol for Shape {
         segment: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
         let segment: SegmentRef = segment.into();
         /*
         The segment overlaps the shape if it overlaps the outer contour and is
         not contained in one of the shape's holes
          */
-        let overlaps =
-            self.contour()
-                .contains_any_segment_tol(segment.clone(), epsilon, max_relative)?;
+        let overlaps = self.contour().contains_any_segment_tol(
+            segment.clone(),
+            epsilon,
+            max_relative,
+            in_parallel,
+        )?;
 
-        if let Some(i) = self
-            .holes()
-            .par_iter()
-            .enumerate()
-            .find_map_any(|(i, hole)| {
-                if hole
-                    .covers_segment_tol(segment.clone(), epsilon, max_relative)
-                    .is_ok()
-                {
-                    return Some(i);
-                }
-                return None;
-            })
-        {
+        let find = |(i, hole): (usize, &Contour)| {
+            if hole
+                .covers_segment_tol(segment.clone(), epsilon, max_relative, in_parallel)
+                .is_ok()
+            {
+                return Some(i);
+            }
+            return None;
+        };
+        if let Some(i) = crate::execution::dispatch!(
+            in_parallel,
+            self.holes().iter().enumerate().find_map(find),
+            self.holes().par_iter().enumerate().find_map_first(find),
+        ) {
             return Err(NoOverlap::InsideHole(i));
         }
 
@@ -1110,27 +1172,28 @@ impl CompositeWithTol for Shape {
         contour: &Contour,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
         // If other either not overlaps the outer contour of the shape or if it
         // is completely covered by one of the holes, then there is no overlap
-        let overlaps = self
-            .contour()
-            .contains_any_contour_tol(contour, epsilon, max_relative)?;
+        let overlaps =
+            self.contour()
+                .contains_any_contour_tol(contour, epsilon, max_relative, in_parallel)?;
 
-        if let Some(i) = self
-            .holes()
-            .par_iter()
-            .enumerate()
-            .find_map_any(|(i, hole)| {
-                if hole
-                    .covers_contour_tol(contour, epsilon, max_relative)
-                    .is_ok()
-                {
-                    return Some(i);
-                }
-                return None;
-            })
-        {
+        let find = |(i, hole): (usize, &Contour)| {
+            if hole
+                .covers_contour_tol(contour, epsilon, max_relative, in_parallel)
+                .is_ok()
+            {
+                return Some(i);
+            }
+            return None;
+        };
+        if let Some(i) = crate::execution::dispatch!(
+            in_parallel,
+            self.holes().iter().enumerate().find_map(find),
+            self.holes().par_iter().enumerate().find_map_first(find),
+        ) {
             return Err(NoOverlap::InsideHole(i));
         }
 
@@ -1142,6 +1205,7 @@ impl CompositeWithTol for Shape {
         other: &Self,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
         if std::ptr::eq(self, other) {
             // A Shape naturally overlaps itself -> Just return the key to the
@@ -1150,10 +1214,15 @@ impl CompositeWithTol for Shape {
         }
 
         if other
-            .contains_any_contour_tol(self.contour(), epsilon, max_relative)
+            .contains_any_contour_tol(self.contour(), epsilon, max_relative, in_parallel)
             .is_ok()
         {
-            return self.contains_any_contour_tol(other.contour(), epsilon, max_relative);
+            return self.contains_any_contour_tol(
+                other.contour(),
+                epsilon,
+                max_relative,
+                in_parallel,
+            );
         }
         return Err(NoOverlap::NoPointContained);
     }
@@ -1163,35 +1232,39 @@ impl CompositeWithTol for Shape {
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
         match other.into() {
-            GeometryRef::Point(pt) => match self.contains_point_tol(pt, epsilon, max_relative) {
-                Ok(_) => Ok(Overlap::Point(*pt)),
-                Err(_) => Err(NoOverlap::DisjointBoundingBoxes),
-            },
+            GeometryRef::Point(pt) => {
+                match self.contains_point_tol(pt, epsilon, max_relative, in_parallel) {
+                    Ok(_) => Ok(Overlap::Point(*pt)),
+                    Err(_) => Err(NoOverlap::DisjointBoundingBoxes),
+                }
+            }
             GeometryRef::ArcSegment(arc_segment) => {
-                self.contains_any_segment_tol(arc_segment, epsilon, max_relative)
+                self.contains_any_segment_tol(arc_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::LineSegment(line_segment) => {
-                self.contains_any_segment_tol(line_segment, epsilon, max_relative)
+                self.contains_any_segment_tol(line_segment, epsilon, max_relative, in_parallel)
             }
-            GeometryRef::Line(line) => match self.intersections_line(&line).next() {
-                Some(pt) => Ok(Overlap::Point(pt.point)),
-                None => Err(NoOverlap::DisjointBoundingBoxes),
-            },
+            GeometryRef::Line(line) => {
+                self.contains_any_line_tol(line, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::Segment(segment) => {
-                self.contains_any_segment_tol(segment, epsilon, max_relative)
+                self.contains_any_segment_tol(segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Polysegment(polysegment) => {
-                self.contains_any_polysegment_tol(polysegment, epsilon, max_relative)
+                self.contains_any_polysegment_tol(polysegment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Contour(contour) => {
-                self.contains_any_contour_tol(contour, epsilon, max_relative)
+                self.contains_any_contour_tol(contour, epsilon, max_relative, in_parallel)
             }
-            GeometryRef::Shape(shape) => self.contains_any_shape_tol(shape, epsilon, max_relative),
+            GeometryRef::Shape(shape) => {
+                self.contains_any_shape_tol(shape, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::BoundingBox(bounding_box) => {
                 let contour = Contour::from(bounding_box);
-                self.contains_any_contour_tol(&contour, epsilon, max_relative)
+                self.contains_any_contour_tol(&contour, epsilon, max_relative, in_parallel)
             }
         }
     }
@@ -1201,59 +1274,34 @@ impl CompositeWithTol for Shape {
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
         match other.into() {
-            GeometryRef::Point(pt) => self.covers_point_tol(pt, epsilon, max_relative),
+            GeometryRef::Point(pt) => self.covers_point_tol(pt, epsilon, max_relative, in_parallel),
             GeometryRef::ArcSegment(arc_segment) => {
-                self.covers_segment_tol(arc_segment, epsilon, max_relative)
+                self.covers_segment_tol(arc_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::LineSegment(line_segment) => {
-                self.covers_segment_tol(line_segment, epsilon, max_relative)
+                self.covers_segment_tol(line_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Line(_) => Err(NotCovered::OutsideBoundingBox),
             GeometryRef::Segment(segment) => {
-                self.covers_segment_tol(segment, epsilon, max_relative)
+                self.covers_segment_tol(segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Polysegment(polysegment) => {
-                self.covers_polysegment_tol(polysegment, epsilon, max_relative)
+                self.covers_polysegment_tol(polysegment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Contour(contour) => {
-                self.covers_contour_tol(contour, epsilon, max_relative)
+                self.covers_contour_tol(contour, epsilon, max_relative, in_parallel)
             }
-            GeometryRef::Shape(shape) => self.covers_shape_tol(shape, epsilon, max_relative),
+            GeometryRef::Shape(shape) => {
+                self.covers_shape_tol(shape, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::BoundingBox(bounding_box) => {
                 let contour = Contour::from(bounding_box);
-                self.covers_contour_tol(&contour, epsilon, max_relative)
+                self.covers_contour_tol(&contour, epsilon, max_relative, in_parallel)
             }
         }
-    }
-
-    fn intersections_tol<'a, T: Into<GeometryRef<'a>>>(
-        &self,
-        other: T,
-        epsilon: f64,
-        max_relative: f64,
-    ) -> Vec<Intersection>
-    where
-        Self: Sized,
-    {
-        let geo_self: GeometryRef = self.into();
-        let geo_other: GeometryRef = other.into();
-        geo_self.intersections_tol::<false, _>(geo_other, epsilon, max_relative)
-    }
-
-    fn intersections_par_tol<'a, T: Into<crate::geometry::GeometryRef<'a>>>(
-        &self,
-        other: T,
-        epsilon: f64,
-        max_relative: f64,
-    ) -> Vec<Intersection>
-    where
-        Self: Sized,
-    {
-        let geo_self: GeometryRef = self.into();
-        let geo_other: GeometryRef = other.into();
-        geo_self.intersections_tol::<true, _>(geo_other, epsilon, max_relative)
     }
 }
 
@@ -1273,36 +1321,7 @@ impl TryFrom<Polysegment> for Shape {
     }
 }
 
-impl Transformation for Shape {
-    fn translate(&mut self, shift: [f64; 2]) -> () {
-        self.0
-            .as_mut_slice()
-            .par_iter_mut()
-            .for_each(|polygon| polygon.translate(shift));
-    }
-
-    fn rotate(&mut self, center: [f64; 2], angle: f64) -> () {
-        self.0
-            .as_mut_slice()
-            .par_iter_mut()
-            .for_each(|polygon| polygon.rotate(center, angle));
-    }
-
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
-        self.0.as_mut_slice().par_iter_mut().for_each(|polygon| {
-            polygon.line_reflection(start, stop);
-        })
-    }
-
-    fn scale(&mut self, factor: f64) -> () {
-        self.0
-            .as_mut_slice()
-            .par_iter_mut()
-            .for_each(|polysegment| {
-                polysegment.scale(factor);
-            })
-    }
-}
+crate::execution::impl_transformation!(Shape);
 
 impl ToBoundingBox for Shape {
     fn bounding_box(&self) -> BoundingBox {
@@ -1310,14 +1329,28 @@ impl ToBoundingBox for Shape {
     }
 }
 
+impl Context<'_, Shape> {
+    /// Returns the area of the outer contour minus the areas of the holes.
+    pub fn area(&self) -> f64 {
+        self.inner.area_with_execution(self.in_parallel)
+    }
+}
+
+impl ToBoundingBox for Context<'_, Shape> {
+    fn bounding_box(&self) -> BoundingBox {
+        Context {
+            inner: self.inner.contour(),
+            epsilon: self.epsilon,
+            max_relative: self.max_relative,
+            in_parallel: self.in_parallel,
+        }
+        .bounding_box()
+    }
+}
+
 impl From<&Shape> for CentroidData {
     fn from(value: &Shape) -> Self {
-        let contour_centroid = CentroidData::from(value.contour());
-        return value
-            .holes()
-            .iter()
-            .map(|contour| CentroidData::from(contour))
-            .fold(contour_centroid, |prev, curr| prev.subtract(&curr));
+        value.centroid_data(false)
     }
 }
 

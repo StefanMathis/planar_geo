@@ -21,8 +21,8 @@ use compare_variables::compare_variables;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    CentroidData, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, Rotation2, ToleranceContext,
-    Transformation, WithTolerance,
+    CentroidData, Context, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, Rotation2, Transformation,
+    WithContext,
     geometry::GeometryRef,
     primitive::{Primitive, PrimitiveIntersections, PrimitiveWithTol},
 };
@@ -1120,7 +1120,7 @@ impl ArcSegment {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
 
@@ -1154,7 +1154,7 @@ impl ArcSegment {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
 
@@ -1211,7 +1211,7 @@ impl ArcSegment {
     ///
     /// By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used
     /// for floating-point comparisons. For custom tolerances, use
-    /// [`WithTolerance::with_tolerance`].
+    /// [`WithContext::with_tolerance`].
     ///
     /// # Examples
     ///
@@ -1853,9 +1853,9 @@ pub fn calculate_sweep_angle(start_angle: f64, stop_angle: f64, positive: bool) 
 }
 
 impl crate::private::Sealed for ArcSegment {}
-impl<'p> crate::private::Sealed for ToleranceContext<'p, ArcSegment> {}
+impl<'p> crate::private::Sealed for Context<'p, ArcSegment> {}
 
-impl WithTolerance for ArcSegment {}
+impl WithContext for ArcSegment {}
 
 impl Primitive for ArcSegment {
     fn covers<'a, T>(&self, other: T) -> bool
@@ -1887,7 +1887,7 @@ impl Primitive for ArcSegment {
     }
 }
 
-impl<'c> Primitive for ToleranceContext<'c, ArcSegment> {
+impl<'c> Primitive for Context<'c, ArcSegment> {
     fn covers<'a, T>(&self, other: T) -> bool
     where
         Self: Sized,
@@ -1935,7 +1935,7 @@ impl<'c> Primitive for ToleranceContext<'c, ArcSegment> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol::<true, _>(other, self.epsilon, self.max_relative);
+        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
     }
 }
 
@@ -2165,7 +2165,7 @@ impl PrimitiveWithTol for ArcSegment {
     }
 }
 
-impl<'c> ToleranceContext<'c, ArcSegment> {
+impl<'c> Context<'c, ArcSegment> {
     /**
     Returns whether the wrapped [`ArcSegment`] and `other` are located on the
     same underlying circle, using the tolerances stored in `self`.

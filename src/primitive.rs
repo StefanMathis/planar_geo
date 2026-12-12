@@ -11,7 +11,7 @@ interface for intersection and coverage calculation.
  */
 
 use crate::{
-    DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, ToleranceContext, WithTolerance,
+    Context, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, WithContext,
     geometry::GeometryRef,
     line::Line,
     segment::{ArcSegment, LineSegment, Segment, SegmentRef},
@@ -381,7 +381,7 @@ pub trait Primitive: crate::private::Sealed + Sync {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
 
@@ -440,7 +440,7 @@ pub trait Primitive: crate::private::Sealed + Sync {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
     ```
@@ -511,7 +511,7 @@ pub trait Primitive: crate::private::Sealed + Sync {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
 
@@ -749,9 +749,9 @@ pub(crate) trait PrimitiveWithTol: Primitive {
 }
 
 impl crate::private::Sealed for [f64; 2] {}
-impl<'p> crate::private::Sealed for ToleranceContext<'p, [f64; 2]> {}
+impl<'p> crate::private::Sealed for Context<'p, [f64; 2]> {}
 
-impl WithTolerance for [f64; 2] {}
+impl WithContext for [f64; 2] {}
 
 impl Primitive for [f64; 2] {
     fn covers<'a, T>(&self, other: T) -> bool
@@ -783,7 +783,7 @@ impl Primitive for [f64; 2] {
     }
 }
 
-impl<'c> Primitive for ToleranceContext<'c, [f64; 2]> {
+impl<'c> Primitive for Context<'c, [f64; 2]> {
     fn covers<'a, T>(&self, other: T) -> bool
     where
         Self: Sized,
@@ -827,7 +827,7 @@ impl<'c> Primitive for ToleranceContext<'c, [f64; 2]> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol::<true, _>(other, self.epsilon, self.max_relative);
+        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
     }
 }
 

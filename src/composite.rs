@@ -7,6 +7,7 @@ The geometric types in this crate are either primitives (which implement the
 defined from multiple primitives and implement the [`Composite`] trait).
  */
 
+#[cfg(feature = "rayon")]
 use rayon::prelude::*;
 
 use crate::contour::Contour;
@@ -526,10 +527,9 @@ are within it or on its boundaries.
 
 In contrast to [`Primitive::intersections_primitive`](crate::primitive::Primitive::intersections_primitive), there can be an
 arbitrary number of intersections between two composites or a composite and a
-primitive, which is why the corresponding methods return an iterator. Since
-intersection calculation between composites can be easily parallelized, there is
-a serial and a parallel variant with the latter having a `_par` suffix and
-returning a [`ParallelIterator`].
+primitive. The type-specific methods return sequential iterators. With the
+`rayon` feature, the `_par` variants return Rayon parallel iterators. Use
+`in_parallel().intersections(other)` to collect intersections in parallel.
 
 These iterators return [`Intersection`] structs. The "left" side of the struct
 refers to the first argument `self`, whereas the "right" side refers to the type
@@ -573,7 +573,7 @@ segment of b.
 By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
 [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
 floating-point comparisons. For custom tolerances, use
-[`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+[`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
 Intersection calculations perform inexpensive preliminary checks to reject
 geometries that cannot intersect. Callers therefore generally do not need to
@@ -622,6 +622,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     Returns a parallel iterator over all segments of `self` and their keys in
     arbitrary order.
      */
+    #[cfg(feature = "rayon")]
     fn par_iter<'a>(&'a self) -> impl ParallelIterator<Item = (SegmentKey, &'a Segment)>;
 
     /**
@@ -717,7 +718,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -761,7 +762,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -805,7 +806,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -846,7 +847,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -881,6 +882,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     This is the parallelized variant of [`Composite::intersections_point`].
     See its docstring for more information and examples.
      */
+    #[cfg(feature = "rayon")]
     fn intersections_point_par<'a>(
         &'a self,
         point: &[f64; 2],
@@ -896,7 +898,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -929,6 +931,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     This is the parallelized variant of [`Composite::intersections_line`].
     See its docstring for more information and examples.
      */
+    #[cfg(feature = "rayon")]
     fn intersections_line_par<'a>(
         &'a self,
         line: &'a Line,
@@ -944,7 +947,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -982,6 +985,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     This is the parallelized variant of [`Composite::intersections_segment`].
     See its docstring for more information and examples.
      */
+    #[cfg(feature = "rayon")]
     fn intersections_segment_par<'a, T>(
         &'a self,
         segment: T,
@@ -1000,7 +1004,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -1038,6 +1042,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     This is the parallelized variant of [`Composite::intersections_polysegment`].
     See its docstring for more information and examples.
      */
+    #[cfg(feature = "rayon")]
     fn intersections_polysegment_par<'a>(
         &'a self,
         polysegment: &'a Polysegment,
@@ -1054,7 +1059,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -1092,6 +1097,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     This is the parallelized variant of [`Composite::intersections_contour`].
     See its docstring for more information and examples.
      */
+    #[cfg(feature = "rayon")]
     fn intersections_contour_par<'a>(
         &'a self,
         contour: &'a Contour,
@@ -1108,7 +1114,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -1149,6 +1155,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     [`Composite::intersections_shape`]. See its docstring for more
     information and examples.
      */
+    #[cfg(feature = "rayon")]
     fn intersections_shape_par<'a>(
         &'a self,
         shape: &'a Shape,
@@ -1173,7 +1180,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     By default, [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
     [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`](crate::WithTolerance::with_tolerance).
+    [`WithContext::with_tolerance`](crate::WithContext::with_tolerance).
 
     # Examples
 
@@ -1225,6 +1232,7 @@ pub trait Composite: crate::private::Sealed + Sync {
     assert_eq!(intersections.len(), 4);
     ```
      */
+    #[cfg(feature = "rayon")]
     fn intersections_par<'a, T: Into<crate::geometry::GeometryRef<'a>>>(
         &self,
         other: T,
@@ -1243,7 +1251,7 @@ pub trait Composite: crate::private::Sealed + Sync {
 ///     self.contains_point_tol(&point)
 /// }
 /// ```
-/// If custom tolerances are needed, a [`ToleranceContext`] can be created
+/// If custom tolerances are needed, a [`Context`](crate::Context) can be created
 /// with `with_tolerance` and the specified tolerances then replace
 /// [`DEFAULT_EPSILON`](crate::DEFAULT_EPSILON) and
 /// [`DEFAULT_MAX_RELATIVE`](crate::DEFAULT_MAX_RELATIVE) in that operation:
@@ -1259,6 +1267,7 @@ pub(crate) trait CompositeWithTol: Composite {
         point: &[f64; 2],
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained>;
 
     fn contains_segment_tol<'a, T: Into<SegmentRef<'a>>>(
@@ -1266,6 +1275,7 @@ pub(crate) trait CompositeWithTol: Composite {
         segment: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained>;
 
     fn contains_polysegment_tol(
@@ -1273,13 +1283,17 @@ pub(crate) trait CompositeWithTol: Composite {
         polysegment: &Polysegment,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        if let Some(err) = polysegment.segments_par().find_map_any(|s| {
-            match self.contains_segment_tol(s, epsilon, max_relative) {
-                Ok(_) => None,
-                Err(err) => Some(err),
-            }
-        }) {
+        let find = |s| match self.contains_segment_tol(s, epsilon, max_relative, in_parallel) {
+            Ok(_) => None,
+            Err(err) => Some(err),
+        };
+        if let Some(err) = crate::execution::dispatch!(
+            in_parallel,
+            polysegment.segments().find_map(find),
+            polysegment.segments_par().find_map_first(find),
+        ) {
             return Err(err);
         }
         return Ok(Contained::Inside);
@@ -1290,8 +1304,14 @@ pub(crate) trait CompositeWithTol: Composite {
         contour: &Contour,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        return self.contains_polysegment_tol(contour.polysegment(), epsilon, max_relative);
+        return self.contains_polysegment_tol(
+            contour.polysegment(),
+            epsilon,
+            max_relative,
+            in_parallel,
+        );
     }
 
     fn contains_shape_tol(
@@ -1299,8 +1319,9 @@ pub(crate) trait CompositeWithTol: Composite {
         shape: &Shape,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        return self.contains_contour_tol(shape.contour(), epsilon, max_relative);
+        return self.contains_contour_tol(shape.contour(), epsilon, max_relative, in_parallel);
     }
 
     fn contains_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1308,6 +1329,7 @@ pub(crate) trait CompositeWithTol: Composite {
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained>;
 
     fn contains_any_segment_tol<'a, T: Into<SegmentRef<'a>>>(
@@ -1315,28 +1337,50 @@ pub(crate) trait CompositeWithTol: Composite {
         segment: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap>;
+
+    fn contains_any_line_tol(
+        &self,
+        line: &Line,
+        epsilon: f64,
+        max_relative: f64,
+        in_parallel: bool,
+    ) -> Result<Overlap, NoOverlap> {
+        crate::execution::dispatch!(
+            in_parallel,
+            self.intersections_line_tol(line, epsilon, max_relative)
+                .next(),
+            self.intersections_line_par_tol(line, epsilon, max_relative)
+                .find_first(|_| true),
+        )
+        .map(|intersection| Overlap::Point(intersection.point))
+        .ok_or(NoOverlap::DisjointBoundingBoxes)
+    }
 
     fn contains_any_polysegment_tol(
         &self,
         polysegment: &Polysegment,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
-        let hit = polysegment
-            .segments_par()
-            .enumerate()
-            .find_map_any(|(segment_idx, s)| {
-                // Returns a segment of `polysegment` that overlaps with `self`.
-                // Therefore, `segment_of_self` is false.
-                match self.contains_any_segment_tol(s, epsilon, max_relative) {
-                    Ok(_) => Some(Overlap::Segment {
-                        key: SegmentKey::from_segment_idx(segment_idx),
-                        key_of_self: false,
-                    }),
-                    Err(_) => None,
-                }
-            });
+        let find = |(segment_idx, s)| {
+            // Returns a segment of `polysegment` that overlaps with `self`.
+            // Therefore, `segment_of_self` is false.
+            match self.contains_any_segment_tol(s, epsilon, max_relative, in_parallel) {
+                Ok(_) => Some(Overlap::Segment {
+                    key: SegmentKey::from_segment_idx(segment_idx),
+                    key_of_self: false,
+                }),
+                Err(_) => None,
+            }
+        };
+        let hit = crate::execution::dispatch!(
+            in_parallel,
+            polysegment.segments().enumerate().find_map(find),
+            polysegment.segments_par().enumerate().find_map_first(find),
+        );
 
         return hit.ok_or(NoOverlap::NoPointContained);
     }
@@ -1346,6 +1390,7 @@ pub(crate) trait CompositeWithTol: Composite {
         contour: &Contour,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap>;
 
     fn contains_any_shape_tol(
@@ -1353,6 +1398,7 @@ pub(crate) trait CompositeWithTol: Composite {
         shape: &Shape,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap>;
 
     fn contains_any_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1360,6 +1406,7 @@ pub(crate) trait CompositeWithTol: Composite {
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap>;
 
     fn covers_point_tol(
@@ -1367,6 +1414,7 @@ pub(crate) trait CompositeWithTol: Composite {
         point: &[f64; 2],
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered>;
 
     fn covers_segment_tol<'a, T: Into<SegmentRef<'a>>>(
@@ -1374,6 +1422,7 @@ pub(crate) trait CompositeWithTol: Composite {
         segment: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered>;
 
     fn covers_polysegment_tol(
@@ -1381,23 +1430,27 @@ pub(crate) trait CompositeWithTol: Composite {
         polysegment: &Polysegment,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
         let first_seg = polysegment.front().ok_or(NotCovered::Outside)?;
-        let first_cover = self.covers_segment_tol(first_seg, epsilon, max_relative)?;
+        let first_cover = self.covers_segment_tol(first_seg, epsilon, max_relative, in_parallel)?;
 
         // Skip the first element, because we already tested it. If all other
         // segments are covered as well, return the result of the first
         // segment.
-        match polysegment
-            .segments_par()
-            .enumerate()
-            .skip(1)
-            .find_map_any(
-                |(i, s)| match self.covers_segment_tol(s, epsilon, max_relative) {
-                    Ok(_) => None,
-                    Err(_) => Some(i),
-                },
-            ) {
+        let find = |(i, s)| match self.covers_segment_tol(s, epsilon, max_relative, in_parallel) {
+            Ok(_) => None,
+            Err(_) => Some(i),
+        };
+        match crate::execution::dispatch!(
+            in_parallel,
+            polysegment.segments().enumerate().skip(1).find_map(find),
+            polysegment
+                .segments_par()
+                .enumerate()
+                .skip(1)
+                .find_map_first(find),
+        ) {
             Some(i) => {
                 return Err(NotCovered::SegmentNotCovered(SegmentKey::from_segment_idx(
                     i,
@@ -1412,8 +1465,14 @@ pub(crate) trait CompositeWithTol: Composite {
         contour: &Contour,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
-        return self.covers_polysegment_tol(contour.polysegment(), epsilon, max_relative);
+        return self.covers_polysegment_tol(
+            contour.polysegment(),
+            epsilon,
+            max_relative,
+            in_parallel,
+        );
     }
 
     fn covers_shape_tol(
@@ -1421,8 +1480,9 @@ pub(crate) trait CompositeWithTol: Composite {
         shape: &Shape,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
-        return self.covers_contour_tol(shape.contour(), epsilon, max_relative);
+        return self.covers_contour_tol(shape.contour(), epsilon, max_relative, in_parallel);
     }
 
     fn covers_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1430,6 +1490,7 @@ pub(crate) trait CompositeWithTol: Composite {
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered>;
 
     fn intersections_point_tol<'a>(
@@ -1452,6 +1513,7 @@ pub(crate) trait CompositeWithTol: Composite {
             .flatten()
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_point_par_tol<'a>(
         &'a self,
         point: &[f64; 2],
@@ -1459,18 +1521,15 @@ pub(crate) trait CompositeWithTol: Composite {
         max_relative: f64,
     ) -> impl ParallelIterator<Item = Intersection> + 'a {
         let point = point.clone();
-        self.par_iter()
-            .map(move |(k, s)| {
-                s.intersections_point_tol(&point, epsilon, max_relative)
-                    .into_iter()
-                    .par_bridge()
-                    .map(move |point| Intersection {
-                        point,
-                        left: k,
-                        right: Default::default(),
-                    })
-            })
-            .flatten()
+        self.par_iter().flat_map_iter(move |(k, s)| {
+            s.intersections_point_tol(&point, epsilon, max_relative)
+                .into_iter()
+                .map(move |point| Intersection {
+                    point,
+                    left: k,
+                    right: Default::default(),
+                })
+        })
     }
 
     fn intersections_line_tol<'a>(
@@ -1492,24 +1551,22 @@ pub(crate) trait CompositeWithTol: Composite {
             .flatten()
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_line_par_tol<'a>(
         &'a self,
         line: &'a Line,
         epsilon: f64,
         max_relative: f64,
     ) -> impl ParallelIterator<Item = Intersection> + 'a {
-        self.par_iter()
-            .map(move |(k, s)| {
-                s.intersections_line_tol(line, epsilon, max_relative)
-                    .into_iter()
-                    .par_bridge()
-                    .map(move |point| Intersection {
-                        point,
-                        left: k,
-                        right: Default::default(),
-                    })
-            })
-            .flatten()
+        self.par_iter().flat_map_iter(move |(k, s)| {
+            s.intersections_line_tol(line, epsilon, max_relative)
+                .into_iter()
+                .map(move |point| Intersection {
+                    point,
+                    left: k,
+                    right: Default::default(),
+                })
+        })
     }
 
     fn intersections_segment_tol<'a, T>(
@@ -1535,6 +1592,7 @@ pub(crate) trait CompositeWithTol: Composite {
             .flatten()
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_segment_par_tol<'a, T>(
         &'a self,
         segment: T,
@@ -1545,18 +1603,15 @@ pub(crate) trait CompositeWithTol: Composite {
         T: Into<SegmentRef<'a>>,
     {
         let segment_ref: SegmentRef = segment.into();
-        self.par_iter()
-            .map(move |(k, s)| {
-                s.intersections_segment_tol(segment_ref, epsilon, max_relative)
-                    .into_iter()
-                    .par_bridge()
-                    .map(move |point| Intersection {
-                        point,
-                        left: k,
-                        right: Default::default(),
-                    })
-            })
-            .flatten()
+        self.par_iter().flat_map_iter(move |(k, s)| {
+            s.intersections_segment_tol(segment_ref, epsilon, max_relative)
+                .into_iter()
+                .map(move |point| Intersection {
+                    point,
+                    left: k,
+                    right: Default::default(),
+                })
+        })
     }
 
     fn intersections_polysegment_tol<'a>(
@@ -1566,6 +1621,7 @@ pub(crate) trait CompositeWithTol: Composite {
         max_relative: f64,
     ) -> impl Iterator<Item = Intersection> + 'a;
 
+    #[cfg(feature = "rayon")]
     fn intersections_polysegment_par_tol<'a>(
         &'a self,
         polysegment: &'a Polysegment,
@@ -1582,6 +1638,7 @@ pub(crate) trait CompositeWithTol: Composite {
         self.intersections_polysegment_tol(contour.polysegment(), epsilon, max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_contour_par_tol<'a>(
         &'a self,
         contour: &'a Contour,
@@ -1598,30 +1655,13 @@ pub(crate) trait CompositeWithTol: Composite {
         max_relative: f64,
     ) -> impl Iterator<Item = Intersection> + 'a;
 
+    #[cfg(feature = "rayon")]
     fn intersections_shape_par_tol<'a>(
         &'a self,
         shape: &'a Shape,
         epsilon: f64,
         max_relative: f64,
     ) -> impl ParallelIterator<Item = Intersection> + 'a;
-
-    fn intersections_tol<'a, T: Into<GeometryRef<'a>>>(
-        &self,
-        other: T,
-        epsilon: f64,
-        max_relative: f64,
-    ) -> Vec<Intersection>
-    where
-        Self: Sized;
-
-    fn intersections_par_tol<'a, T: Into<crate::geometry::GeometryRef<'a>>>(
-        &self,
-        other: T,
-        epsilon: f64,
-        max_relative: f64,
-    ) -> Vec<Intersection>
-    where
-        Self: Sized;
 }
 
 /**

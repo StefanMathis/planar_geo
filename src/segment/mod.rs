@@ -31,8 +31,7 @@ use serde::Serialize;
 use deserialize_untagged_verbose_error::DeserializeUntaggedVerboseError;
 
 use crate::{
-    CentroidData, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, ToleranceContext, Transformation,
-    WithTolerance,
+    CentroidData, Context, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, Transformation, WithContext,
     geometry::GeometryRef,
     line::Line,
     primitive::{Primitive, PrimitiveIntersections, PrimitiveWithTol},
@@ -397,7 +396,7 @@ impl Segment {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
      */
     pub fn touches_segment<'a, T: Into<SegmentRef<'a>>>(&self, other: T) -> bool {
         match self {
@@ -438,9 +437,9 @@ impl Transformation for Segment {
 }
 
 impl crate::private::Sealed for Segment {}
-impl<'p> crate::private::Sealed for ToleranceContext<'p, Segment> {}
+impl<'p> crate::private::Sealed for Context<'p, Segment> {}
 
-impl WithTolerance for Segment {}
+impl WithContext for Segment {}
 
 impl Primitive for Segment {
     fn covers<'a, T>(&self, other: T) -> bool
@@ -472,7 +471,7 @@ impl Primitive for Segment {
     }
 }
 
-impl<'c> Primitive for ToleranceContext<'c, Segment> {
+impl<'c> Primitive for Context<'c, Segment> {
     fn covers<'a, T>(&self, other: T) -> bool
     where
         Self: Sized,
@@ -516,7 +515,7 @@ impl<'c> Primitive for ToleranceContext<'c, Segment> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol::<true, _>(other, self.epsilon, self.max_relative);
+        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
     }
 }
 
@@ -620,7 +619,7 @@ impl PrimitiveWithTol for Segment {
     }
 }
 
-impl<'c> ToleranceContext<'c, Segment> {
+impl<'c> Context<'c, Segment> {
     /**
     Returns whether the wrapped [`Segment`] touches another segment, using
     the tolerances stored in `self`.
@@ -1152,9 +1151,9 @@ impl From<&SegmentRef<'_>> for CentroidData {
 }
 
 impl<'a> crate::private::Sealed for SegmentRef<'a> {}
-impl<'a, 'p> crate::private::Sealed for ToleranceContext<'p, SegmentRef<'a>> {}
+impl<'a, 'p> crate::private::Sealed for Context<'p, SegmentRef<'a>> {}
 
-impl<'a> WithTolerance for SegmentRef<'a> {}
+impl<'a> WithContext for SegmentRef<'a> {}
 
 impl<'s> Primitive for SegmentRef<'s> {
     fn covers<'a, T>(&self, other: T) -> bool
@@ -1185,7 +1184,7 @@ impl<'s> Primitive for SegmentRef<'s> {
     }
 }
 
-impl<'c> Primitive for ToleranceContext<'c, SegmentRef<'c>> {
+impl<'c> Primitive for Context<'c, SegmentRef<'c>> {
     fn covers<'a, T>(&self, other: T) -> bool
     where
         Self: Sized,
@@ -1239,7 +1238,7 @@ impl<'c> Primitive for ToleranceContext<'c, SegmentRef<'c>> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.clone().into();
-        return geo_ref.intersections_tol::<true, _>(other, self.epsilon, self.max_relative);
+        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
     }
 }
 
@@ -1333,7 +1332,7 @@ impl<'a> PrimitiveWithTol for SegmentRef<'a> {
     }
 }
 
-impl<'a, 'c: 'a> ToleranceContext<'c, SegmentRef<'a>> {
+impl<'a, 'c: 'a> Context<'c, SegmentRef<'a>> {
     /**
     Returns whether the wrapped [`SegmentRef`] touches another segment, using
     the tolerances stored in `self`.

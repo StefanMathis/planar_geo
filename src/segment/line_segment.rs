@@ -15,8 +15,8 @@ usage.
 */
 
 use crate::{
-    CentroidData, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, Rotation2, ToleranceContext,
-    Transformation, WithTolerance,
+    CentroidData, Context, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, Rotation2, Transformation,
+    WithContext,
     geometry::GeometryRef,
     line::Line,
     primitive::{Primitive, PrimitiveIntersections, PrimitiveWithTol},
@@ -527,7 +527,7 @@ impl LineSegment {
     ///
     /// By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used
     /// for floating-point comparisons. For custom tolerances, use
-    /// [`WithTolerance::with_tolerance`].
+    /// [`WithContext::with_tolerance`].
     ///
     /// # Examples
     ///
@@ -622,7 +622,7 @@ impl LineSegment {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
 
@@ -886,9 +886,9 @@ impl std::fmt::Display for LineSegment {
 }
 
 impl crate::private::Sealed for LineSegment {}
-impl<'p> crate::private::Sealed for ToleranceContext<'p, LineSegment> {}
+impl<'p> crate::private::Sealed for Context<'p, LineSegment> {}
 
-impl WithTolerance for LineSegment {}
+impl WithContext for LineSegment {}
 
 impl Primitive for LineSegment {
     fn covers<'a, T>(&self, other: T) -> bool
@@ -919,7 +919,7 @@ impl Primitive for LineSegment {
     }
 }
 
-impl<'c> Primitive for ToleranceContext<'c, LineSegment> {
+impl<'c> Primitive for Context<'c, LineSegment> {
     fn covers<'a, T>(&self, other: T) -> bool
     where
         Self: Sized,
@@ -967,7 +967,7 @@ impl<'c> Primitive for ToleranceContext<'c, LineSegment> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol::<true, _>(other, self.epsilon, self.max_relative);
+        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
     }
 }
 
@@ -1250,7 +1250,7 @@ impl PrimitiveWithTol for LineSegment {
     }
 }
 
-impl<'c> ToleranceContext<'c, LineSegment> {
+impl<'c> Context<'c, LineSegment> {
     /**
     Returns whether the wrapped [`LineSegment`] touches another segment, using
     the tolerances stored in `self`.

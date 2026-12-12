@@ -19,8 +19,7 @@ use bounding_box::{BoundingBox, ToBoundingBox};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, Rotation2, ToleranceContext, Transformation,
-    WithTolerance,
+    Context, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, Rotation2, Transformation, WithContext,
     geometry::GeometryRef,
     primitive::{Primitive, PrimitiveIntersections, PrimitiveWithTol},
     segment::{ArcSegment, LineSegment},
@@ -127,7 +126,7 @@ impl Line {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
 
@@ -152,7 +151,7 @@ impl Line {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
 
@@ -287,9 +286,9 @@ impl Transformation for Line {
 }
 
 impl crate::private::Sealed for Line {}
-impl<'p> crate::private::Sealed for ToleranceContext<'p, Line> {}
+impl<'p> crate::private::Sealed for Context<'p, Line> {}
 
-impl WithTolerance for Line {}
+impl WithContext for Line {}
 
 impl Primitive for Line {
     fn covers<'a, T>(&self, other: T) -> bool
@@ -320,7 +319,7 @@ impl Primitive for Line {
     }
 }
 
-impl<'c> Primitive for ToleranceContext<'c, Line> {
+impl<'c> Primitive for Context<'c, Line> {
     fn covers<'a, T>(&self, other: T) -> bool
     where
         Self: Sized,
@@ -364,7 +363,7 @@ impl<'c> Primitive for ToleranceContext<'c, Line> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol::<true, _>(other, self.epsilon, self.max_relative);
+        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
     }
 }
 
@@ -455,7 +454,7 @@ impl PrimitiveWithTol for Line {
     }
 }
 
-impl<'c> ToleranceContext<'c, Line> {
+impl<'c> Context<'c, Line> {
     /**
     Returns whether the wrapped [`Line`] is parallel to `other`, using the
     tolerances stored in `self`.

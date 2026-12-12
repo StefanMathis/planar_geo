@@ -18,11 +18,13 @@ modify the components. -->
 [`intersections`]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/geometry/enum.GeometryRef.html#method.intersections
 [`DEFAULT_EPSILON`]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/constant.DEFAULT_EPSILON.html
 [`DEFAULT_MAX_RELATIVE`]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/constant.DEFAULT_MAX_RELATIVE.html
-[`ToleranceContext`]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/struct.ToleranceContext.html
-[`with_tolerance`]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/trait.WithTolerance.html#method.with_tolerance
+[`Context`]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/struct.Context.html
+[`with_tolerance`]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/trait.WithContext.html#method.with_tolerance
+[`in_parallel`]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/trait.WithContext.html#method.in_parallel
+[`in_parallel_mut`]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/trait.WithContext.html#method.in_parallel_mut
 [crate_index]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/.
 [draw]: https://docs.rs/planar_geo/{{VERSION}}/planar_geo/draw/index.html.
-[`Context`]: https://gtk-rs.org/gtk-rs-core/stable/latest/docs/cairo/struct.Context.html
+[`cairo::Context`]: https://gtk-rs.org/gtk-rs-core/stable/latest/docs/cairo/struct.Context.html
 [cairo]: https://gtk-rs.org/gtk-rs-core/stable/latest/docs/cairo
 [approxim]: https://docs.rs/approxim/latest/approxim/
 [serde]: https://serde.rs/

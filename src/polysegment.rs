@@ -19,11 +19,11 @@ use crate::geometry::GeometryRef;
 use crate::primitive::PrimitiveWithTol;
 use crate::segment::{ArcSegment, LineSegment, Segment, SegmentRef};
 use crate::{
-    DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, ToleranceContext, Transformation, WithTolerance,
-    composite::*,
+    Context, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, Transformation, WithContext, composite::*,
 };
 use approxim::relative_eq;
 use bounding_box::{BoundingBox, ToBoundingBox};
+#[cfg(feature = "rayon")]
 use rayon::prelude::*;
 
 #[cfg(feature = "serde")]
@@ -672,6 +672,7 @@ impl Polysegment {
     assert_eq!(vec.len(), 2);
     ```
      */
+    #[cfg(feature = "rayon")]
     pub fn segments_par(&self) -> rayon::collections::vec_deque::Iter<'_, Segment> {
         return self.0.par_iter();
     }
@@ -830,7 +831,52 @@ impl Polysegment {
     ```
      */
     pub fn length(&self) -> f64 {
-        return self.segments_par().map(|segment| segment.length()).sum();
+        self.length_with_execution(false)
+    }
+
+    fn length_with_execution(&self, in_parallel: bool) -> f64 {
+        crate::execution::dispatch!(
+            in_parallel,
+            self.segments().map(Segment::length).sum(),
+            self.segments_par().map(Segment::length).sum(),
+        )
+    }
+
+    fn bounding_box_with_execution(&self, in_parallel: bool) -> BoundingBox {
+        let mut segments = self.segments();
+        let Some(first) = segments.next() else {
+            return BoundingBox::new(0.0, 0.0, 0.0, 0.0);
+        };
+        let initial = BoundingBox::from(first);
+        let union = |prev: BoundingBox, curr: BoundingBox| prev.union(&curr);
+        crate::execution::dispatch!(
+            in_parallel,
+            segments.map(BoundingBox::from).fold(initial, union),
+            self.segments_par()
+                .skip(1)
+                .map(BoundingBox::from)
+                .reduce(|| initial, union),
+        )
+    }
+
+    pub(crate) fn centroid_data(&self, in_parallel: bool) -> crate::CentroidData {
+        use crate::CentroidData;
+
+        let segment_data = |segment: &Segment| match segment {
+            Segment::LineSegment(line) => CentroidData::from(line),
+            Segment::ArcSegment(arc) => CentroidData::from(arc),
+        };
+        let zero = || CentroidData {
+            area: 0.0,
+            moment_x: 0.0,
+            moment_y: 0.0,
+        };
+        let union = |prev: CentroidData, curr: CentroidData| prev.union(&curr);
+        crate::execution::dispatch!(
+            in_parallel,
+            self.segments().map(segment_data).fold(zero(), union),
+            self.segments_par().map(segment_data).reduce(zero, union),
+        )
     }
 
     /**
@@ -839,7 +885,7 @@ impl Polysegment {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
 
@@ -1110,10 +1156,20 @@ impl FromIterator<Segment> for Polysegment {
     }
 }
 
-impl crate::private::Sealed for Polysegment {}
-impl<'p> crate::private::Sealed for ToleranceContext<'p, Polysegment> {}
+impl crate::private::Sealed for Polysegment {
+    fn transform(&mut self, operation: crate::execution::Transform, in_parallel: bool) {
+        let apply = |segment: &mut Segment| operation.apply(segment);
+        crate::execution::dispatch!(
+            in_parallel,
+            self.0.iter_mut().for_each(apply),
+            self.0.par_iter_mut().for_each(apply),
+        );
+        self.repair();
+    }
+}
+impl<'p> crate::private::Sealed for Context<'p, Polysegment> {}
 
-impl WithTolerance for Polysegment {}
+impl WithContext for Polysegment {}
 
 impl Composite for Polysegment {
     fn segment(&self, key: SegmentKey) -> Option<&crate::segment::Segment> {
@@ -1135,6 +1191,7 @@ impl Composite for Polysegment {
             .map(|(i, s)| (SegmentKey::from_segment_idx(i), s));
     }
 
+    #[cfg(feature = "rayon")]
     fn par_iter<'a>(
         &'a self,
     ) -> impl ParallelIterator<Item = (SegmentKey, &'a crate::segment::Segment)> {
@@ -1166,6 +1223,7 @@ impl Composite for Polysegment {
         self.intersections_polysegment_tol(polysegment, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_polysegment_par<'a>(
         &'a self,
         polysegment: &'a Polysegment,
@@ -1180,6 +1238,7 @@ impl Composite for Polysegment {
         self.intersections_contour_tol(contour, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_contour_par<'a>(
         &'a self,
         contour: &'a Contour,
@@ -1194,6 +1253,7 @@ impl Composite for Polysegment {
         self.intersections_shape_tol(shape, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_shape_par<'a>(
         &'a self,
         shape: &'a crate::prelude::Shape,
@@ -1208,6 +1268,7 @@ impl Composite for Polysegment {
         self.intersections_point_tol(point, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_point_par<'a>(
         &'a self,
         point: &[f64; 2],
@@ -1222,6 +1283,7 @@ impl Composite for Polysegment {
         self.intersections_line_tol(line, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_line_par<'a>(
         &'a self,
         line: &'a crate::prelude::Line,
@@ -1236,6 +1298,7 @@ impl Composite for Polysegment {
         self.intersections_segment_tol(segment, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_segment_par<'a, T>(
         &'a self,
         segment: T,
@@ -1253,9 +1316,10 @@ impl Composite for Polysegment {
     where
         Self: Sized,
     {
-        self.intersections_tol(other, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+        GeometryRef::from(self).intersections(other)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_par<'a, T: Into<crate::geometry::GeometryRef<'a>>>(
         &self,
         other: T,
@@ -1263,11 +1327,11 @@ impl Composite for Polysegment {
     where
         Self: Sized,
     {
-        self.intersections_par_tol(other, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+        GeometryRef::from(self).intersections_par(other)
     }
 }
 
-impl<'c> Composite for ToleranceContext<'c, Polysegment> {
+impl<'c> Composite for Context<'c, Polysegment> {
     fn segment(&self, key: SegmentKey) -> Option<&Segment> {
         self.inner.segment(key)
     }
@@ -1276,6 +1340,7 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
         self.inner.iter()
     }
 
+    #[cfg(feature = "rayon")]
     fn par_iter<'a>(&'a self) -> impl ParallelIterator<Item = (SegmentKey, &'a Segment)> {
         self.inner.par_iter()
     }
@@ -1285,22 +1350,22 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
     }
 
     fn centroid(&self) -> [f64; 2] {
-        self.inner.centroid()
+        self.inner.centroid_data(self.in_parallel).into()
     }
 
     fn contains<'a, T: Into<GeometryRef<'a>>>(&self, other: T) -> Result<Contained, NotContained> {
         self.inner
-            .contains_tol(other, self.epsilon, self.max_relative)
+            .contains_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
     fn contains_any<'a, T: Into<GeometryRef<'a>>>(&self, other: T) -> Result<Overlap, NoOverlap> {
         self.inner
-            .contains_any_tol(other, self.epsilon, self.max_relative)
+            .contains_any_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
     fn covers<'a, T: Into<GeometryRef<'a>>>(&self, other: T) -> Result<Covered, NotCovered> {
         self.inner
-            .covers_tol(other, self.epsilon, self.max_relative)
+            .covers_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
     fn intersections_polysegment<'a>(
@@ -1311,6 +1376,7 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
             .intersections_polysegment_tol(polysegment, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_polysegment_par<'a>(
         &'a self,
         polysegment: &'a Polysegment,
@@ -1327,6 +1393,7 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
             .intersections_contour_tol(contour, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_contour_par<'a>(
         &'a self,
         contour: &'a Contour,
@@ -1343,6 +1410,7 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
             .intersections_shape_tol(shape, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_shape_par<'a>(
         &'a self,
         shape: &'a crate::prelude::Shape,
@@ -1359,6 +1427,7 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
             .intersections_point_tol(point, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_point_par<'a>(
         &'a self,
         point: &[f64; 2],
@@ -1375,6 +1444,7 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
             .intersections_line_tol(line, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_line_par<'a>(
         &'a self,
         line: &'a crate::line::Line,
@@ -1391,6 +1461,7 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
             .intersections_segment_tol(segment, self.epsilon, self.max_relative)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_segment_par<'a, T>(
         &'a self,
         segment: T,
@@ -1409,10 +1480,15 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
     where
         Self: Sized,
     {
-        self.inner
-            .intersections_tol(other, self.epsilon, self.max_relative)
+        GeometryRef::from(self.inner).intersections_tol(
+            other,
+            self.epsilon,
+            self.max_relative,
+            self.in_parallel,
+        )
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_par<'a, T: Into<crate::geometry::GeometryRef<'a>>>(
         &self,
         other: T,
@@ -1420,8 +1496,12 @@ impl<'c> Composite for ToleranceContext<'c, Polysegment> {
     where
         Self: Sized,
     {
-        self.inner
-            .intersections_par_tol(other, self.epsilon, self.max_relative)
+        GeometryRef::from(self.inner).intersections_tol(
+            other,
+            self.epsilon,
+            self.max_relative,
+            true,
+        )
     }
 }
 
@@ -1431,6 +1511,7 @@ impl CompositeWithTol for Polysegment {
         _point: &[f64; 2],
         _: f64,
         _: f64,
+        _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
         return Err(NotContained::NoSurfaceArea);
     }
@@ -1440,6 +1521,7 @@ impl CompositeWithTol for Polysegment {
         _segment: T,
         _: f64,
         _: f64,
+        _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
         return Err(NotContained::NoSurfaceArea);
     }
@@ -1449,6 +1531,7 @@ impl CompositeWithTol for Polysegment {
         _polysegment: &Polysegment,
         _: f64,
         _: f64,
+        _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
         return Err(NotContained::NoSurfaceArea);
     }
@@ -1458,6 +1541,7 @@ impl CompositeWithTol for Polysegment {
         _contour: &crate::contour::Contour,
         _: f64,
         _: f64,
+        _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
         return Err(NotContained::NoSurfaceArea);
     }
@@ -1467,6 +1551,7 @@ impl CompositeWithTol for Polysegment {
         _shape: &crate::shape::Shape,
         _: f64,
         _: f64,
+        _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
         return Err(NotContained::NoSurfaceArea);
     }
@@ -1476,29 +1561,34 @@ impl CompositeWithTol for Polysegment {
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Contained, NotContained> {
         match other.into() {
-            GeometryRef::Point(pt) => self.contains_point_tol(pt, epsilon, max_relative),
+            GeometryRef::Point(pt) => {
+                self.contains_point_tol(pt, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::ArcSegment(arc_segment) => {
-                self.contains_segment_tol(arc_segment, epsilon, max_relative)
+                self.contains_segment_tol(arc_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::LineSegment(line_segment) => {
-                self.contains_segment_tol(line_segment, epsilon, max_relative)
+                self.contains_segment_tol(line_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Line(_) => Err(NotContained::OutsideBoundingBox),
             GeometryRef::Segment(segment) => {
-                self.contains_segment_tol(segment, epsilon, max_relative)
+                self.contains_segment_tol(segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Polysegment(polysegment) => {
-                self.contains_polysegment_tol(polysegment, epsilon, max_relative)
+                self.contains_polysegment_tol(polysegment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Contour(contour) => {
-                self.contains_contour_tol(contour, epsilon, max_relative)
+                self.contains_contour_tol(contour, epsilon, max_relative, in_parallel)
             }
-            GeometryRef::Shape(shape) => self.contains_shape_tol(shape, epsilon, max_relative),
+            GeometryRef::Shape(shape) => {
+                self.contains_shape_tol(shape, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::BoundingBox(bounding_box) => {
                 let contour = Contour::from(bounding_box);
-                self.contains_contour_tol(&contour, epsilon, max_relative)
+                self.contains_contour_tol(&contour, epsilon, max_relative, in_parallel)
             }
         }
     }
@@ -1508,35 +1598,39 @@ impl CompositeWithTol for Polysegment {
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
         match other.into() {
-            GeometryRef::Point(pt) => match self.contains_point_tol(pt, epsilon, max_relative) {
-                Ok(_) => Ok(Overlap::Point(*pt)),
-                Err(_) => Err(NoOverlap::DisjointBoundingBoxes),
-            },
+            GeometryRef::Point(pt) => {
+                match self.contains_point_tol(pt, epsilon, max_relative, in_parallel) {
+                    Ok(_) => Ok(Overlap::Point(*pt)),
+                    Err(_) => Err(NoOverlap::DisjointBoundingBoxes),
+                }
+            }
             GeometryRef::ArcSegment(arc_segment) => {
-                self.contains_any_segment_tol(arc_segment, epsilon, max_relative)
+                self.contains_any_segment_tol(arc_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::LineSegment(line_segment) => {
-                self.contains_any_segment_tol(line_segment, epsilon, max_relative)
+                self.contains_any_segment_tol(line_segment, epsilon, max_relative, in_parallel)
             }
-            GeometryRef::Line(line) => match self.intersections_line(&line).next() {
-                Some(pt) => Ok(Overlap::Point(pt.point)),
-                None => Err(NoOverlap::DisjointBoundingBoxes),
-            },
+            GeometryRef::Line(line) => {
+                self.contains_any_line_tol(line, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::Segment(segment) => {
-                self.contains_any_segment_tol(segment, epsilon, max_relative)
+                self.contains_any_segment_tol(segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Polysegment(polysegment) => {
-                self.contains_any_polysegment_tol(polysegment, epsilon, max_relative)
+                self.contains_any_polysegment_tol(polysegment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Contour(contour) => {
-                self.contains_any_contour_tol(contour, epsilon, max_relative)
+                self.contains_any_contour_tol(contour, epsilon, max_relative, in_parallel)
             }
-            GeometryRef::Shape(shape) => self.contains_any_shape_tol(shape, epsilon, max_relative),
+            GeometryRef::Shape(shape) => {
+                self.contains_any_shape_tol(shape, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::BoundingBox(bounding_box) => {
                 let contour = Contour::from(bounding_box);
-                self.contains_any_contour_tol(&contour, epsilon, max_relative)
+                self.contains_any_contour_tol(&contour, epsilon, max_relative, in_parallel)
             }
         }
     }
@@ -1546,6 +1640,7 @@ impl CompositeWithTol for Polysegment {
         _segment: T,
         _epsilon: f64,
         _max_relative: f64,
+        _in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
         return Err(NoOverlap::NoSurfaceArea);
     }
@@ -1555,6 +1650,7 @@ impl CompositeWithTol for Polysegment {
         _contour: &crate::prelude::Contour,
         _epsilon: f64,
         _max_relative: f64,
+        _in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
         return Err(NoOverlap::NoSurfaceArea);
     }
@@ -1564,6 +1660,7 @@ impl CompositeWithTol for Polysegment {
         _shape: &crate::prelude::Shape,
         _epsilon: f64,
         _max_relative: f64,
+        _in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
         return Err(NoOverlap::NoSurfaceArea);
     }
@@ -1573,6 +1670,7 @@ impl CompositeWithTol for Polysegment {
         point: &[f64; 2],
         epsilon: f64,
         max_relative: f64,
+        _in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
         match self
             .intersections_point_tol(point, epsilon, max_relative)
@@ -1588,6 +1686,7 @@ impl CompositeWithTol for Polysegment {
         segment: T,
         epsilon: f64,
         max_relative: f64,
+        _in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
         let segment: SegmentRef = segment.into();
         return covers_segment(self.0.iter(), segment, epsilon, max_relative);
@@ -1598,29 +1697,32 @@ impl CompositeWithTol for Polysegment {
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
         match other.into() {
-            GeometryRef::Point(pt) => self.covers_point_tol(pt, epsilon, max_relative),
+            GeometryRef::Point(pt) => self.covers_point_tol(pt, epsilon, max_relative, in_parallel),
             GeometryRef::ArcSegment(arc_segment) => {
-                self.covers_segment_tol(arc_segment, epsilon, max_relative)
+                self.covers_segment_tol(arc_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::LineSegment(line_segment) => {
-                self.covers_segment_tol(line_segment, epsilon, max_relative)
+                self.covers_segment_tol(line_segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Line(_) => Err(NotCovered::OutsideBoundingBox),
             GeometryRef::Segment(segment) => {
-                self.covers_segment_tol(segment, epsilon, max_relative)
+                self.covers_segment_tol(segment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Polysegment(polysegment) => {
-                self.covers_polysegment_tol(polysegment, epsilon, max_relative)
+                self.covers_polysegment_tol(polysegment, epsilon, max_relative, in_parallel)
             }
             GeometryRef::Contour(contour) => {
-                self.covers_contour_tol(contour, epsilon, max_relative)
+                self.covers_contour_tol(contour, epsilon, max_relative, in_parallel)
             }
-            GeometryRef::Shape(shape) => self.covers_shape_tol(shape, epsilon, max_relative),
+            GeometryRef::Shape(shape) => {
+                self.covers_shape_tol(shape, epsilon, max_relative, in_parallel)
+            }
             GeometryRef::BoundingBox(bounding_box) => {
                 let contour = Contour::from(bounding_box);
-                self.covers_contour_tol(&contour, epsilon, max_relative)
+                self.covers_contour_tol(&contour, epsilon, max_relative, in_parallel)
             }
         }
     }
@@ -1659,6 +1761,7 @@ impl CompositeWithTol for Polysegment {
             });
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_polysegment_par_tol<'a>(
         &'a self,
         other: &'a Self,
@@ -1705,6 +1808,7 @@ impl CompositeWithTol for Polysegment {
             .map(Intersection::switch)
     }
 
+    #[cfg(feature = "rayon")]
     fn intersections_shape_par_tol<'a>(
         &'a self,
         shape: &'a crate::prelude::Shape,
@@ -1715,37 +1819,14 @@ impl CompositeWithTol for Polysegment {
             .intersections_polysegment_par_tol(self, epsilon, max_relative)
             .map(Intersection::switch)
     }
-
-    fn intersections_tol<'a, T: Into<GeometryRef<'a>>>(
-        &self,
-        other: T,
-        epsilon: f64,
-        max_relative: f64,
-    ) -> Vec<Intersection>
-    where
-        Self: Sized,
-    {
-        let geo_self: GeometryRef = self.into();
-        let geo_other: GeometryRef = other.into();
-        geo_self.intersections_tol::<false, _>(geo_other, epsilon, max_relative)
-    }
-
-    fn intersections_par_tol<'a, T: Into<crate::geometry::GeometryRef<'a>>>(
-        &self,
-        other: T,
-        epsilon: f64,
-        max_relative: f64,
-    ) -> Vec<Intersection>
-    where
-        Self: Sized,
-    {
-        let geo_self: GeometryRef = self.into();
-        let geo_other: GeometryRef = other.into();
-        geo_self.intersections_tol::<true, _>(geo_other, epsilon, max_relative)
-    }
 }
 
-impl<'c> ToleranceContext<'c, Polysegment> {
+impl<'c> Context<'c, Polysegment> {
+    /// Returns the combined length of the segments using the context's execution preference.
+    pub fn length(&self) -> f64 {
+        self.inner.length_with_execution(self.in_parallel)
+    }
+
     /**
     Cuts the wrapped [`Polysegment`] into multiple polysegments by intersecting
     it with `other` and returns them, using the tolerances stored in `self`.
@@ -1970,53 +2051,17 @@ impl From<ArcSegment> for Polysegment {
     }
 }
 
-impl crate::Transformation for Polysegment {
-    fn rotate(&mut self, center: [f64; 2], angle: f64) -> () {
-        self.0.par_iter_mut().for_each(|segment| {
-            segment.rotate(center, angle);
-        });
-        self.repair();
-    }
-
-    fn translate(&mut self, shift: [f64; 2]) -> () {
-        self.0.par_iter_mut().for_each(|segment| {
-            segment.translate(shift);
-        });
-        self.repair();
-    }
-
-    fn scale(&mut self, factor: f64) -> () {
-        self.0.par_iter_mut().for_each(|segment| {
-            segment.scale(factor);
-        });
-        self.repair();
-    }
-
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
-        self.0.par_iter_mut().for_each(|segment| {
-            segment.line_reflection(start, stop);
-        });
-        self.repair();
-    }
-}
+crate::execution::impl_transformation!(Polysegment);
 
 impl ToBoundingBox for Polysegment {
     fn bounding_box(&self) -> BoundingBox {
-        // Use the bounding box of the first segment as a starting point
-        return self
-            .segments_par()
-            .skip(1)
-            .map(|segment| BoundingBox::from(segment))
-            .reduce(
-                || {
-                    if let Some(s) = self.get(0) {
-                        BoundingBox::from(s)
-                    } else {
-                        BoundingBox::new(0.0, 0.0, 0.0, 0.0)
-                    }
-                },
-                |prev, curr| prev.union(&curr),
-            );
+        self.bounding_box_with_execution(false)
+    }
+}
+
+impl ToBoundingBox for Context<'_, Polysegment> {
+    fn bounding_box(&self) -> BoundingBox {
+        self.inner.bounding_box_with_execution(self.in_parallel)
     }
 }
 
@@ -2055,20 +2100,7 @@ impl From<&BoundingBox> for Polysegment {
 
 impl From<&Polysegment> for crate::CentroidData {
     fn from(value: &Polysegment) -> Self {
-        return value
-            .segments_par()
-            .map(|segment| match segment {
-                Segment::LineSegment(line) => Self::from(line),
-                Segment::ArcSegment(arc) => Self::from(arc),
-            })
-            .reduce(
-                || Self {
-                    area: 0.0,
-                    moment_x: 0.0,
-                    moment_y: 0.0,
-                },
-                |prev, curr| prev.union(&curr),
-            );
+        value.centroid_data(false)
     }
 }
 
@@ -2282,6 +2314,7 @@ where
         .flatten()
 }
 
+#[cfg(feature = "rayon")]
 fn intersections_between_polysegment_and_segment_par<'a, L>(
     left: L,
     right_idx: usize,
@@ -2304,9 +2337,8 @@ where
                 epsilon,
                 max_relative,
             )
-            .map(|iter| iter.par_bridge())
         })
-        .flatten()
+        .flatten_iter()
 }
 
 fn segment_intersections<'a>(

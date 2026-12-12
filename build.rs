@@ -17,7 +17,20 @@ fn main() {
             &std::env::var("CARGO_PKG_VERSION")
                 .expect("version is available when running build.rs"),
         );
-    readme.push_str(&fs::read_to_string("docs/main.md").expect("Failed to read main.md"));
+    let main = fs::read_to_string("docs/main.md").expect("Failed to read main.md");
+    let mut in_rust_example = false;
+    for line in main.split_inclusive('\n') {
+        match line.trim() {
+            "```rust" => in_rust_example = true,
+            "```" => in_rust_example = false,
+            // Keep Rustdoc-only setup, such as feature gates, out of the README.
+            _ if in_rust_example && (line.trim() == "#" || line.trim_start().starts_with("# ")) => {
+                continue;
+            }
+            _ => {}
+        }
+        readme.push_str(line);
+    }
     if let Ok(end) = fs::read_to_string("docs/end.md") {
         readme.push_str(&end);
     }

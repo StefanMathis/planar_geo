@@ -96,6 +96,7 @@ use serde::{Deserialize, Serialize};
 
 use bounding_box::{BoundingBox, ToBoundingBox};
 
+#[cfg(feature = "rayon")]
 use rayon::prelude::*;
 
 use crate::composite::{Composite, CompositeWithTol, Intersection, SegmentKey};
@@ -106,16 +107,14 @@ use crate::prelude::SegmentRef;
 use crate::primitive::PrimitiveWithTol;
 use crate::segment::{ArcSegment, LineSegment, Segment};
 use crate::shape::Shape;
-use crate::{
-    DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, ToleranceContext, Transformation, WithTolerance,
-};
+use crate::{Context, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, WithContext};
 
 /**
 A container enum for owned geometric types. See the
 [module-level documentation](crate::geometry) for more.
 
 A special feature of [`Geometry`] compared to [`GeometryRef`] and
-[`GeometryCow`] is the fact that it implements [`Transformation`].
+[`GeometryCow`] is the fact that it implements [`Transformation`](crate::Transformation).
  */
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
@@ -166,7 +165,7 @@ impl Geometry {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
      */
     pub fn intersections<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = self.into();
@@ -182,18 +181,33 @@ impl Geometry {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
      */
+    #[cfg(feature = "rayon")]
     pub fn intersections_par<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = self.into();
         this.intersections_par(other)
     }
 }
 
-impl crate::private::Sealed for Geometry {}
-impl WithTolerance for Geometry {}
+impl crate::private::Sealed for Geometry {
+    fn transform(&mut self, operation: crate::execution::Transform, in_parallel: bool) {
+        match self {
+            Self::Polysegment(value) => value.transform(operation, in_parallel),
+            Self::Contour(value) => value.transform(operation, in_parallel),
+            Self::Shape(value) => value.transform(operation, in_parallel),
+            Self::Point(value) => operation.apply(value),
+            Self::BoundingBox(value) => operation.apply(value),
+            Self::ArcSegment(value) => operation.apply(value),
+            Self::LineSegment(value) => operation.apply(value),
+            Self::Line(value) => operation.apply(value),
+            Self::Segment(value) => operation.apply(value),
+        }
+    }
+}
+impl WithContext for Geometry {}
 
-impl<'a> ToleranceContext<'a, Geometry> {
+impl<'a> Context<'a, Geometry> {
     /**
     Returns all intersections of the wrapped [`Geometry`] with `other`,
     using the tolerances stored in `self`.
@@ -202,7 +216,7 @@ impl<'a> ToleranceContext<'a, Geometry> {
     */
     pub fn intersections<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = self.inner.into();
-        this.intersections_tol::<false, _>(other, self.epsilon, self.max_relative)
+        this.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
     /**
@@ -211,69 +225,14 @@ impl<'a> ToleranceContext<'a, Geometry> {
 
     This is the tolerance-aware counterpart of [`Geometry::intersections_par`].
     */
+    #[cfg(feature = "rayon")]
     pub fn intersections_par<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = self.inner.into();
-        this.intersections_tol::<true, _>(other, self.epsilon, self.max_relative)
+        this.intersections_tol(other, self.epsilon, self.max_relative, true)
     }
 }
 
-impl Transformation for Geometry {
-    fn translate(&mut self, shift: [f64; 2]) {
-        match self {
-            Geometry::Point(elem) => elem.translate(shift),
-            Geometry::BoundingBox(elem) => elem.translate(shift),
-            Geometry::ArcSegment(elem) => elem.translate(shift),
-            Geometry::LineSegment(elem) => elem.translate(shift),
-            Geometry::Line(elem) => elem.translate(shift),
-            Geometry::Segment(elem) => elem.translate(shift),
-            Geometry::Polysegment(elem) => elem.translate(shift),
-            Geometry::Contour(elem) => elem.translate(shift),
-            Geometry::Shape(elem) => elem.translate(shift),
-        }
-    }
-
-    fn rotate(&mut self, center: [f64; 2], angle: f64) {
-        match self {
-            Geometry::Point(elem) => elem.rotate(center, angle),
-            Geometry::BoundingBox(elem) => elem.rotate(center, angle),
-            Geometry::ArcSegment(elem) => elem.rotate(center, angle),
-            Geometry::LineSegment(elem) => elem.rotate(center, angle),
-            Geometry::Line(elem) => elem.rotate(center, angle),
-            Geometry::Segment(elem) => elem.rotate(center, angle),
-            Geometry::Polysegment(elem) => elem.rotate(center, angle),
-            Geometry::Contour(elem) => elem.rotate(center, angle),
-            Geometry::Shape(elem) => elem.rotate(center, angle),
-        }
-    }
-
-    fn scale(&mut self, factor: f64) {
-        match self {
-            Geometry::Point(elem) => elem.scale(factor),
-            Geometry::BoundingBox(elem) => elem.scale(factor),
-            Geometry::ArcSegment(elem) => elem.scale(factor),
-            Geometry::LineSegment(elem) => elem.scale(factor),
-            Geometry::Line(elem) => elem.scale(factor),
-            Geometry::Segment(elem) => elem.scale(factor),
-            Geometry::Polysegment(elem) => elem.scale(factor),
-            Geometry::Contour(elem) => elem.scale(factor),
-            Geometry::Shape(elem) => elem.scale(factor),
-        }
-    }
-
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
-        match self {
-            Geometry::Point(elem) => elem.line_reflection(start, stop),
-            Geometry::BoundingBox(elem) => elem.line_reflection(start, stop),
-            Geometry::ArcSegment(elem) => elem.line_reflection(start, stop),
-            Geometry::LineSegment(elem) => elem.line_reflection(start, stop),
-            Geometry::Line(elem) => elem.line_reflection(start, stop),
-            Geometry::Segment(elem) => elem.line_reflection(start, stop),
-            Geometry::Polysegment(elem) => elem.line_reflection(start, stop),
-            Geometry::Contour(elem) => elem.line_reflection(start, stop),
-            Geometry::Shape(elem) => elem.line_reflection(start, stop),
-        }
-    }
-}
+crate::execution::impl_transformation!(Geometry);
 
 impl<'a> From<&'a Geometry> for GeometryRef<'a> {
     fn from(value: &'a Geometry) -> Self {
@@ -439,7 +398,7 @@ impl<'a> GeometryRef<'a> {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
 
     # Examples
 
@@ -470,21 +429,20 @@ impl<'a> GeometryRef<'a> {
     let intersections: Vec<Intersection> = shape.intersections(&line);
     assert_eq!(intersections.len(), 4);
 
-    // Parallelized variants
-    let intersections: Vec<Intersection> = polysegment.intersections_par(&shape);
-    assert_eq!(intersections.len(), 4);
-    let intersections: Vec<Intersection> = shape.intersections_par(&line);
+    // With custom tolerances
+    let intersections = GeometryRef::from(&shape).with_tolerance(0.1, 0.1).intersections(&line);
     assert_eq!(intersections.len(), 4);
 
-    // With custom tolerances
-    let intersections: Vec<Intersection> = GeometryRef::from(&polysegment).with_tolerance(0.1, 0.1).intersections_par(&shape);
+    // Request parallel execution with the rayon feature enabled
+    # #[cfg(feature = "rayon")]
+    # {
+    let intersections = polysegment.with_tolerance(0.1, 0.1).in_parallel().intersections(&shape);
     assert_eq!(intersections.len(), 4);
-    let intersections: Vec<Intersection> = GeometryRef::from(&shape).with_tolerance(0.1, 0.1).intersections_par(&line);
-    assert_eq!(intersections.len(), 4);
+    # }
     ```
      */
     pub fn intersections<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
-        self.intersections_tol::<false, _>(other, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+        self.intersections_tol(other, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, false)
     }
 
     /**
@@ -493,16 +451,28 @@ impl<'a> GeometryRef<'a> {
     This is a parallelized version of [`GeometryRef::intersections`], see its
     docstring for details.
      */
+    #[cfg(feature = "rayon")]
     pub fn intersections_par<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
-        self.intersections_tol::<true, _>(other, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+        self.intersections_tol(other, DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE, true)
     }
 
-    pub(crate) fn intersections_tol<'b, const PARALLEL: bool, T: Into<GeometryRef<'b>>>(
+    pub(crate) fn intersections_tol<'b, T: Into<GeometryRef<'b>>>(
         &self,
         other: T,
         epsilon: f64,
         max_relative: f64,
+        in_parallel: bool,
     ) -> Vec<Intersection> {
+        macro_rules! collect {
+            ($object:expr, $serial:ident, $parallel:ident, $other:expr $(, $map:expr)?) => {
+                crate::execution::dispatch!(
+                    in_parallel,
+                    $object.$serial($other, epsilon, max_relative)$(.map($map))?.collect(),
+                    $object.$parallel($other, epsilon, max_relative)$(.map($map))?.collect(),
+                )
+            };
+        }
+
         let other: GeometryRef = other.into();
         match self {
             GeometryRef::Point(pt_self) => match other {
@@ -515,15 +485,13 @@ impl<'a> GeometryRef<'a> {
                 }
                 GeometryRef::BoundingBox(bounding_box) => {
                     let c = Contour::from(bounding_box);
-                    if PARALLEL {
-                        c.intersections_point_tol(*pt_self, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        c.intersections_point_par_tol(*pt_self, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        c,
+                        intersections_point_tol,
+                        intersections_point_par_tol,
+                        *pt_self,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::ArcSegment(arc_segment) => pt_self
                     .intersections_arc_segment_tol(arc_segment, epsilon, max_relative)
@@ -546,51 +514,41 @@ impl<'a> GeometryRef<'a> {
                     .map(From::from)
                     .collect(),
                 GeometryRef::Polysegment(polysegment) => {
-                    if PARALLEL {
-                        polysegment
-                            .intersections_point_tol(*pt_self, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        polysegment
-                            .intersections_point_par_tol(*pt_self, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        polysegment,
+                        intersections_point_tol,
+                        intersections_point_par_tol,
+                        *pt_self,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Contour(contour) => {
-                    if PARALLEL {
-                        contour
-                            .intersections_point_tol(*pt_self, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        contour
-                            .intersections_point_par_tol(*pt_self, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        contour,
+                        intersections_point_tol,
+                        intersections_point_par_tol,
+                        *pt_self,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Shape(shape) => {
-                    if PARALLEL {
-                        shape
-                            .intersections_point_tol(*pt_self, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        shape
-                            .intersections_point_par_tol(*pt_self, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        shape,
+                        intersections_point_tol,
+                        intersections_point_par_tol,
+                        *pt_self,
+                        Intersection::switch
+                    )
                 }
             },
             GeometryRef::BoundingBox(bounding_box) => {
-                if PARALLEL {
-                    Contour::from(*bounding_box).intersections_tol(other, epsilon, max_relative)
-                } else {
-                    Contour::from(*bounding_box).intersections_par_tol(other, epsilon, max_relative)
-                }
+                let contour = Contour::from(*bounding_box);
+                GeometryRef::from(&contour).intersections_tol(
+                    other,
+                    epsilon,
+                    max_relative,
+                    in_parallel,
+                )
             }
             GeometryRef::ArcSegment(elem) => match other {
                 GeometryRef::Point(pt_other) => elem
@@ -600,15 +558,13 @@ impl<'a> GeometryRef<'a> {
                     .collect(),
                 GeometryRef::BoundingBox(bounding_box) => {
                     let c = Contour::from(bounding_box);
-                    if PARALLEL {
-                        c.intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        c.intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        c,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::ArcSegment(arc_segment) => elem
                     .intersections_arc_segment_tol(arc_segment, epsilon, max_relative)
@@ -631,43 +587,31 @@ impl<'a> GeometryRef<'a> {
                     .map(From::from)
                     .collect(),
                 GeometryRef::Polysegment(polysegment) => {
-                    if PARALLEL {
-                        polysegment
-                            .intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        polysegment
-                            .intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        polysegment,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Contour(contour) => {
-                    if PARALLEL {
-                        contour
-                            .intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        contour
-                            .intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        contour,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Shape(shape) => {
-                    if PARALLEL {
-                        shape
-                            .intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        shape
-                            .intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        shape,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
             },
             GeometryRef::LineSegment(elem) => match other {
@@ -678,15 +622,13 @@ impl<'a> GeometryRef<'a> {
                     .collect(),
                 GeometryRef::BoundingBox(bounding_box) => {
                     let c = Contour::from(bounding_box);
-                    if PARALLEL {
-                        c.intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        c.intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        c,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::ArcSegment(arc_segment) => elem
                     .intersections_arc_segment_tol(arc_segment, epsilon, max_relative)
@@ -709,43 +651,31 @@ impl<'a> GeometryRef<'a> {
                     .map(From::from)
                     .collect(),
                 GeometryRef::Polysegment(polysegment) => {
-                    if PARALLEL {
-                        polysegment
-                            .intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        polysegment
-                            .intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        polysegment,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Contour(contour) => {
-                    if PARALLEL {
-                        contour
-                            .intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        contour
-                            .intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        contour,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Shape(shape) => {
-                    if PARALLEL {
-                        shape
-                            .intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        shape
-                            .intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        shape,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
             },
             GeometryRef::Line(elem) => match other {
@@ -756,15 +686,13 @@ impl<'a> GeometryRef<'a> {
                     .collect(),
                 GeometryRef::BoundingBox(bounding_box) => {
                     let c = Contour::from(bounding_box);
-                    if PARALLEL {
-                        c.intersections_line_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        c.intersections_line_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        c,
+                        intersections_line_tol,
+                        intersections_line_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::ArcSegment(arc_segment) => elem
                     .intersections_arc_segment_tol(arc_segment, epsilon, max_relative)
@@ -787,43 +715,31 @@ impl<'a> GeometryRef<'a> {
                     .map(From::from)
                     .collect(),
                 GeometryRef::Polysegment(polysegment) => {
-                    if PARALLEL {
-                        polysegment
-                            .intersections_line_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        polysegment
-                            .intersections_line_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        polysegment,
+                        intersections_line_tol,
+                        intersections_line_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Contour(contour) => {
-                    if PARALLEL {
-                        contour
-                            .intersections_line_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        contour
-                            .intersections_line_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        contour,
+                        intersections_line_tol,
+                        intersections_line_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Shape(shape) => {
-                    if PARALLEL {
-                        shape
-                            .intersections_line_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        shape
-                            .intersections_line_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        shape,
+                        intersections_line_tol,
+                        intersections_line_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
             },
             GeometryRef::Segment(elem) => match other {
@@ -834,15 +750,13 @@ impl<'a> GeometryRef<'a> {
                     .collect(),
                 GeometryRef::BoundingBox(bounding_box) => {
                     let c = Contour::from(bounding_box);
-                    if PARALLEL {
-                        c.intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        c.intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        c,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::ArcSegment(arc_segment) => elem
                     .intersections_arc_segment_tol(arc_segment, epsilon, max_relative)
@@ -865,277 +779,238 @@ impl<'a> GeometryRef<'a> {
                     .map(From::from)
                     .collect(),
                 GeometryRef::Polysegment(polysegment) => {
-                    if PARALLEL {
-                        polysegment
-                            .intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        polysegment
-                            .intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        polysegment,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Contour(contour) => {
-                    if PARALLEL {
-                        contour
-                            .intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        contour
-                            .intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        contour,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Shape(shape) => {
-                    if PARALLEL {
-                        shape
-                            .intersections_segment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        shape
-                            .intersections_segment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        shape,
+                        intersections_segment_tol,
+                        intersections_segment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
             },
             GeometryRef::Polysegment(elem) => match other {
-                GeometryRef::Point(pt_other) => elem
-                    .intersections_point_tol(pt_other, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
+                GeometryRef::Point(pt_other) => collect!(
+                    elem,
+                    intersections_point_tol,
+                    intersections_point_par_tol,
+                    pt_other
+                ),
                 GeometryRef::BoundingBox(bounding_box) => {
                     let c = Contour::from(bounding_box);
-                    if PARALLEL {
-                        c.intersections_polysegment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        c.intersections_polysegment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        c,
+                        intersections_polysegment_tol,
+                        intersections_polysegment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
-                GeometryRef::ArcSegment(arc_segment) => elem
-                    .intersections_segment_tol(arc_segment, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
-                GeometryRef::LineSegment(line_segment) => elem
-                    .intersections_segment_tol(line_segment, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
-                GeometryRef::Line(line) => elem
-                    .intersections_line_tol(line, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
-                GeometryRef::Segment(segment) => elem
-                    .intersections_segment_tol(segment, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
+                GeometryRef::ArcSegment(arc_segment) => collect!(
+                    elem,
+                    intersections_segment_tol,
+                    intersections_segment_par_tol,
+                    arc_segment
+                ),
+                GeometryRef::LineSegment(line_segment) => collect!(
+                    elem,
+                    intersections_segment_tol,
+                    intersections_segment_par_tol,
+                    line_segment
+                ),
+                GeometryRef::Line(line) => collect!(
+                    elem,
+                    intersections_line_tol,
+                    intersections_line_par_tol,
+                    line
+                ),
+                GeometryRef::Segment(segment) => collect!(
+                    elem,
+                    intersections_segment_tol,
+                    intersections_segment_par_tol,
+                    segment
+                ),
                 GeometryRef::Polysegment(polysegment) => {
-                    if PARALLEL {
-                        polysegment
-                            .intersections_polysegment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        polysegment
-                            .intersections_polysegment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        polysegment,
+                        intersections_polysegment_tol,
+                        intersections_polysegment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Contour(contour) => {
-                    if PARALLEL {
-                        contour
-                            .intersections_polysegment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        contour
-                            .intersections_polysegment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        contour,
+                        intersections_polysegment_tol,
+                        intersections_polysegment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Shape(shape) => {
-                    if PARALLEL {
-                        shape
-                            .intersections_polysegment_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        shape
-                            .intersections_polysegment_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        shape,
+                        intersections_polysegment_tol,
+                        intersections_polysegment_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
             },
             GeometryRef::Contour(elem) => match other {
-                GeometryRef::Point(pt_other) => elem
-                    .intersections_point_tol(pt_other, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
+                GeometryRef::Point(pt_other) => collect!(
+                    elem,
+                    intersections_point_tol,
+                    intersections_point_par_tol,
+                    pt_other
+                ),
                 GeometryRef::BoundingBox(bounding_box) => {
                     let c = Contour::from(bounding_box);
-                    if PARALLEL {
-                        c.intersections_contour_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        c.intersections_contour_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        c,
+                        intersections_contour_tol,
+                        intersections_contour_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
-                GeometryRef::ArcSegment(arc_segment) => elem
-                    .intersections_segment_tol(arc_segment, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
-                GeometryRef::LineSegment(line_segment) => elem
-                    .intersections_segment_tol(line_segment, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
-                GeometryRef::Line(line) => elem
-                    .intersections_line_tol(line, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
-                GeometryRef::Segment(segment) => elem
-                    .intersections_segment_tol(segment, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
+                GeometryRef::ArcSegment(arc_segment) => collect!(
+                    elem,
+                    intersections_segment_tol,
+                    intersections_segment_par_tol,
+                    arc_segment
+                ),
+                GeometryRef::LineSegment(line_segment) => collect!(
+                    elem,
+                    intersections_segment_tol,
+                    intersections_segment_par_tol,
+                    line_segment
+                ),
+                GeometryRef::Line(line) => collect!(
+                    elem,
+                    intersections_line_tol,
+                    intersections_line_par_tol,
+                    line
+                ),
+                GeometryRef::Segment(segment) => collect!(
+                    elem,
+                    intersections_segment_tol,
+                    intersections_segment_par_tol,
+                    segment
+                ),
                 GeometryRef::Polysegment(polysegment) => {
-                    if PARALLEL {
-                        polysegment
-                            .intersections_contour_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        polysegment
-                            .intersections_contour_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        polysegment,
+                        intersections_contour_tol,
+                        intersections_contour_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Contour(contour) => {
-                    if PARALLEL {
-                        contour
-                            .intersections_contour_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        contour
-                            .intersections_contour_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        contour,
+                        intersections_contour_tol,
+                        intersections_contour_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Shape(shape) => {
-                    if PARALLEL {
-                        shape
-                            .intersections_contour_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        shape
-                            .intersections_contour_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        shape,
+                        intersections_contour_tol,
+                        intersections_contour_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
             },
             GeometryRef::Shape(elem) => match other {
-                GeometryRef::Point(pt_other) => elem
-                    .intersections_point_tol(pt_other, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
+                GeometryRef::Point(pt_other) => collect!(
+                    elem,
+                    intersections_point_tol,
+                    intersections_point_par_tol,
+                    pt_other
+                ),
                 GeometryRef::BoundingBox(bounding_box) => {
                     let c = Contour::from(bounding_box);
-                    if PARALLEL {
-                        c.intersections_shape_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        c.intersections_shape_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        c,
+                        intersections_shape_tol,
+                        intersections_shape_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
-                GeometryRef::ArcSegment(arc_segment) => elem
-                    .intersections_segment_tol(arc_segment, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
-                GeometryRef::LineSegment(line_segment) => elem
-                    .intersections_segment_tol(line_segment, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
-                GeometryRef::Line(line) => elem
-                    .intersections_line_tol(line, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
-                GeometryRef::Segment(segment) => elem
-                    .intersections_segment_tol(segment, epsilon, max_relative)
-                    .into_iter()
-                    .map(From::from)
-                    .collect(),
+                GeometryRef::ArcSegment(arc_segment) => collect!(
+                    elem,
+                    intersections_segment_tol,
+                    intersections_segment_par_tol,
+                    arc_segment
+                ),
+                GeometryRef::LineSegment(line_segment) => collect!(
+                    elem,
+                    intersections_segment_tol,
+                    intersections_segment_par_tol,
+                    line_segment
+                ),
+                GeometryRef::Line(line) => collect!(
+                    elem,
+                    intersections_line_tol,
+                    intersections_line_par_tol,
+                    line
+                ),
+                GeometryRef::Segment(segment) => collect!(
+                    elem,
+                    intersections_segment_tol,
+                    intersections_segment_par_tol,
+                    segment
+                ),
                 GeometryRef::Polysegment(polysegment) => {
-                    if PARALLEL {
-                        polysegment
-                            .intersections_shape_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        polysegment
-                            .intersections_shape_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        polysegment,
+                        intersections_shape_tol,
+                        intersections_shape_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Contour(contour) => {
-                    if PARALLEL {
-                        contour
-                            .intersections_shape_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        contour
-                            .intersections_shape_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        contour,
+                        intersections_shape_tol,
+                        intersections_shape_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
                 GeometryRef::Shape(shape) => {
-                    if PARALLEL {
-                        shape
-                            .intersections_shape_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    } else {
-                        shape
-                            .intersections_shape_par_tol(*elem, epsilon, max_relative)
-                            .map(Intersection::switch)
-                            .collect()
-                    }
+                    collect!(
+                        shape,
+                        intersections_shape_tol,
+                        intersections_shape_par_tol,
+                        *elem,
+                        Intersection::switch
+                    )
                 }
             },
         }
@@ -1151,9 +1026,9 @@ impl<'a> GeometryRef<'a> {
 }
 
 impl<'a> crate::private::Sealed for GeometryRef<'a> {}
-impl<'a> WithTolerance for GeometryRef<'a> {}
+impl<'a> WithContext for GeometryRef<'a> {}
 
-impl<'a> ToleranceContext<'a, GeometryRef<'a>> {
+impl<'a> Context<'a, GeometryRef<'a>> {
     /**
     Returns all intersections of the wrapped [`GeometryRef`] with `other`,
     using the tolerances stored in `self`.
@@ -1162,7 +1037,7 @@ impl<'a> ToleranceContext<'a, GeometryRef<'a>> {
     */
     pub fn intersections<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = (*self.inner).into();
-        this.intersections_tol::<false, _>(other, self.epsilon, self.max_relative)
+        this.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
     /**
@@ -1171,9 +1046,10 @@ impl<'a> ToleranceContext<'a, GeometryRef<'a>> {
 
     This is the tolerance-aware counterpart of [`GeometryRef::intersections_par`].
     */
+    #[cfg(feature = "rayon")]
     pub fn intersections_par<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = (*self.inner).into();
-        this.intersections_tol::<true, _>(other, self.epsilon, self.max_relative)
+        this.intersections_tol(other, self.epsilon, self.max_relative, true)
     }
 }
 
@@ -1340,7 +1216,7 @@ impl<'a> GeometryCow<'a> {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
      */
     pub fn intersections<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = self.into();
@@ -1356,8 +1232,9 @@ impl<'a> GeometryCow<'a> {
 
     By default, [`DEFAULT_EPSILON`] and [`DEFAULT_MAX_RELATIVE`] are used for
     floating-point comparisons. For custom tolerances, use
-    [`WithTolerance::with_tolerance`].
+    [`WithContext::with_tolerance`].
      */
+    #[cfg(feature = "rayon")]
     pub fn intersections_par<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = self.into();
         this.intersections_par(other)
@@ -1365,9 +1242,9 @@ impl<'a> GeometryCow<'a> {
 }
 
 impl<'a> crate::private::Sealed for GeometryCow<'a> {}
-impl<'a> WithTolerance for GeometryCow<'a> {}
+impl<'a> WithContext for GeometryCow<'a> {}
 
-impl<'a> ToleranceContext<'a, GeometryCow<'a>> {
+impl<'a> Context<'a, GeometryCow<'a>> {
     /**
     Returns all intersections of the wrapped [`GeometryCow`] with `other`,
     using the tolerances stored in `self`.
@@ -1376,7 +1253,7 @@ impl<'a> ToleranceContext<'a, GeometryCow<'a>> {
     */
     pub fn intersections<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = self.inner.into();
-        this.intersections_tol::<false, _>(other, self.epsilon, self.max_relative)
+        this.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
     /**
@@ -1385,9 +1262,10 @@ impl<'a> ToleranceContext<'a, GeometryCow<'a>> {
 
     This is the tolerance-aware counterpart of [`GeometryCow::intersections_par`].
     */
+    #[cfg(feature = "rayon")]
     pub fn intersections_par<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
         let this: GeometryRef = self.inner.into();
-        this.intersections_tol::<true, _>(other, self.epsilon, self.max_relative)
+        this.intersections_tol(other, self.epsilon, self.max_relative, true)
     }
 }
 
