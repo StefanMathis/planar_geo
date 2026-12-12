@@ -441,35 +441,42 @@ impl Contour {
     ```
     */
     pub fn area(&self) -> f64 {
-        self.segments()
-            .map(|segment| match segment {
-                Segment::LineSegment(line) => {
-                    0.5 * (line.start()[0] * line.stop()[1] - line.stop()[0] * line.start()[1])
-                }
-                Segment::ArcSegment(arc) => {
-                    let center = arc.center();
+        self.area_with_execution(false)
+    }
 
-                    // A naive implementation would be:
-                    // let area_1 =
-                    //     0.5 * (arc.start()[0] * arc.stop()[1] - arc.stop()[0] * arc.start()[1]);
-                    // let area_3 = 0.5
-                    //     * ((arc.stop()[0] - arc.start()[0]) * (center[1] - arc.start()[1])
-                    //         - (center[0] - arc.start()[0]) * (arc.stop()[1] - arc.start()[1]));
-                    //
-                    // area_1 and area_3 can be summarized further as:
-                    let area_13 = 0.5
-                        * (center[0] * (arc.stop()[1] - arc.start()[1])
-                            - (arc.stop()[0] - arc.start()[0]) * center[1]);
+    pub(crate) fn area_with_execution(&self, in_parallel: bool) -> f64 {
+        let segment_area = |segment: &Segment| match segment {
+            Segment::LineSegment(line) => {
+                0.5 * (line.start()[0] * line.stop()[1] - line.stop()[0] * line.start()[1])
+            }
+            Segment::ArcSegment(arc) => {
+                let center = arc.center();
 
-                    let angle = arc.sweep_angle();
-                    let radius = arc.radius();
-                    let area_2 = 0.5 * angle * radius.powi(2);
+                // A naive implementation would be:
+                // let area_1 =
+                //     0.5 * (arc.start()[0] * arc.stop()[1] - arc.stop()[0] * arc.start()[1]);
+                // let area_3 = 0.5
+                //     * ((arc.stop()[0] - arc.start()[0]) * (center[1] - arc.start()[1])
+                //         - (center[0] - arc.start()[0]) * (arc.stop()[1] - arc.start()[1]));
+                //
+                // area_1 and area_3 can be summarized further as:
+                let area_13 = 0.5
+                    * (center[0] * (arc.stop()[1] - arc.start()[1])
+                        - (arc.stop()[0] - arc.start()[0]) * center[1]);
 
-                    area_13 + area_2
-                }
-            })
-            .sum::<f64>()
-            .abs()
+                let angle = arc.sweep_angle();
+                let radius = arc.radius();
+                let area_2 = 0.5 * angle * radius.powi(2);
+
+                area_13 + area_2
+            }
+        };
+        crate::execution::dispatch!(
+            in_parallel,
+            self.segments().map(segment_area).sum::<f64>(),
+            self.segments_par().map(segment_area).sum::<f64>(),
+        )
+        .abs()
     }
 
     /**

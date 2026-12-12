@@ -315,11 +315,20 @@ impl Shape {
     }
 
     fn area_with_execution(&self, in_parallel: bool) -> f64 {
-        let contour_area = self.contour().area();
-        let holes: f64 = crate::execution::dispatch!(
+        let (contour_area, holes) = crate::execution::dispatch!(
             in_parallel,
-            self.holes().iter().map(Contour::area).sum(),
-            self.holes().par_iter().map(Contour::area).sum(),
+            (
+                self.contour().area(),
+                self.holes().iter().map(Contour::area).sum::<f64>(),
+            ),
+            rayon::join(
+                || self.contour().area_with_execution(true),
+                || self
+                    .holes()
+                    .par_iter()
+                    .map(|contour| contour.area_with_execution(true))
+                    .sum::<f64>(),
+            ),
         );
         contour_area - holes
     }
@@ -1324,6 +1333,11 @@ impl ToBoundingBox for Shape {
 
 impl Context<'_, Shape> {
     /// Returns the area of the outer contour minus the areas of the holes.
+    ///
+    /// With the `rayon` feature and `in_parallel` set, both contours and their
+    /// segment contributions are evaluated in parallel. Floating-point rounding
+    /// may differ from [`Shape::area`] because the sums can be evaluated in a
+    /// different order.
     pub fn area(&self) -> f64 {
         self.inner.area_with_execution(self.in_parallel)
     }
