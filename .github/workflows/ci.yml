@@ -92,4 +92,4 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
-        run: cargo clippy -D warnings -p planar_geo --all-targets --all-features
+        run: cargo clippy -p planar_geo --all-targets --all-features -- -D warnings
