@@ -4,12 +4,14 @@ use planar_geo::prelude::*;
 
 #[test]
 fn test_grid() {
-    let mut grid_style = Style::default();
-    grid_style.line_color = Color {
-        r: 0.3,
-        g: 0.3,
-        b: 0.3,
-        a: 1.0,
+    let grid_style = Style {
+        line_color: Color {
+            r: 0.3,
+            g: 0.3,
+            b: 0.3,
+            a: 1.0,
+        },
+        ..Default::default()
     };
 
     {
@@ -27,7 +29,7 @@ fn test_grid() {
                     // Draw the grid
                     grid(&bb, 1.0, [0.0, 0.0], &grid_style, cr)?;
 
-                    return Ok(());
+                    Ok(())
                 },
                 0.99
             )
@@ -45,7 +47,7 @@ fn test_grid() {
                     // Draw the grid
                     grid(&bb, 0.5, [0.0, 0.0], &grid_style, cr)?;
 
-                    return Ok(());
+                    Ok(())
                 },
                 0.99
             )
@@ -63,7 +65,7 @@ fn test_grid() {
                     // Draw the grid
                     grid(&bb, 1.0, [0.5, 0.5], &grid_style, cr)?;
 
-                    return Ok(());
+                    Ok(())
                 },
                 0.99
             )
@@ -81,7 +83,7 @@ fn test_grid() {
                     // Draw the grid
                     grid(&bb, 1.0, [1.5, 1.5], &grid_style, cr)?;
 
-                    return Ok(());
+                    Ok(())
                 },
                 0.99
             )
@@ -103,7 +105,7 @@ fn test_grid() {
                     // Draw the grid
                     grid(&bb, 1.0, [0.0, 0.0], &grid_style, cr)?;
 
-                    return Ok(());
+                    Ok(())
                 },
                 0.99
             )
@@ -125,7 +127,7 @@ fn test_grid() {
                     // Draw the grid
                     grid(&bb, 1.0, [0.0, 0.0], &grid_style, cr)?;
 
-                    return Ok(());
+                    Ok(())
                 },
                 0.99
             )
@@ -136,21 +138,23 @@ fn test_grid() {
 
 #[test]
 fn test_coordinate_system() {
-    let mut cs_style = Style::default();
-    cs_style.line_color = Color {
-        r: 1.0,
-        g: 0.0,
-        b: 0.0,
-        a: 1.0,
+    let cs_style = Style {
+        line_color: Color {
+            r: 1.0,
+            g: 0.0,
+            b: 0.0,
+            a: 1.0,
+        },
+        background_color: Color {
+            r: 1.0,
+            g: 0.0,
+            b: 0.0,
+            a: 1.0,
+        },
+        line_width: 2.0,
+        line_cap: cairo::LineCap::Square,
+        ..Default::default()
     };
-    cs_style.background_color = Color {
-        r: 1.0,
-        g: 0.0,
-        b: 0.0,
-        a: 1.0,
-    };
-    cs_style.line_width = 2.0;
-    cs_style.line_cap = cairo::LineCap::Square;
 
     let bb = BoundingBox::new(-2.0, 2.0, -2.0, 2.0);
     let view = Viewport::from_bounding_box(&bb, SideLength::Long(500));
@@ -173,7 +177,7 @@ fn test_coordinate_system() {
                     cr,
                 )?;
 
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -198,7 +202,7 @@ fn test_coordinate_system() {
                     cr,
                 )?;
 
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -223,7 +227,7 @@ fn test_coordinate_system() {
                     cr,
                 )?;
 
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -248,7 +252,7 @@ fn test_coordinate_system() {
                     cr,
                 )?;
 
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -258,28 +262,32 @@ fn test_coordinate_system() {
 
 #[test]
 fn test_grid_and_coordinate_system() {
-    let mut grid_style = Style::default();
-    grid_style.line_color = Color {
-        r: 0.3,
-        g: 0.3,
-        b: 0.3,
-        a: 1.0,
+    let grid_style = Style {
+        line_color: Color {
+            r: 0.3,
+            g: 0.3,
+            b: 0.3,
+            a: 1.0,
+        },
+        ..Default::default()
     };
-    let mut cs_style = Style::default();
-    cs_style.line_color = Color {
-        r: 1.0,
-        g: 0.0,
-        b: 0.0,
-        a: 1.0,
+    let cs_style = Style {
+        line_color: Color {
+            r: 1.0,
+            g: 0.0,
+            b: 0.0,
+            a: 1.0,
+        },
+        background_color: Color {
+            r: 1.0,
+            g: 0.0,
+            b: 0.0,
+            a: 1.0,
+        },
+        line_width: 2.0,
+        line_cap: cairo::LineCap::Square,
+        ..Default::default()
     };
-    cs_style.background_color = Color {
-        r: 1.0,
-        g: 0.0,
-        b: 0.0,
-        a: 1.0,
-    };
-    cs_style.line_width = 2.0;
-    cs_style.line_cap = cairo::LineCap::Square;
 
     let bb = BoundingBox::new(-5.0, 5.0, -5.0, 5.0);
     let view = Viewport::from_bounding_box(&bb, SideLength::Long(500));
@@ -305,7 +313,7 @@ fn test_grid_and_coordinate_system() {
                     cr,
                 )?;
 
-                return Ok(());
+                Ok(())
             },
             0.99
         )

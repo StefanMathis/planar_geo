@@ -86,7 +86,7 @@ fn test_bounding_two_box_shapes() {
     let polysegment = Polysegment::from_points(vertices.as_slice());
     let shape_upper = Shape::new(vec![Contour::new(polysegment)]).unwrap();
 
-    let shapes = vec![shape_lower, shape_upper];
+    let shapes = [shape_lower, shape_upper];
     let bb = BoundingBox::from_bounded_entities(shapes.iter()).unwrap();
     approxim::assert_abs_diff_eq!(bb.xmin(), -10e-3);
     approxim::assert_abs_diff_eq!(bb.xmax(), 10e-3);

@@ -121,33 +121,28 @@ impl ArcSegment {
         start_angle: f64,
         sweep_angle: f64,
     ) -> crate::error::Result<Self> {
-        return Self::from_center_radius_start_sweep_angle(
-            center,
-            radius,
-            start_angle,
-            sweep_angle,
-        );
+        Self::from_center_radius_start_sweep_angle(center, radius, start_angle, sweep_angle)
     }
 
     /**
     Returns the center of `self`.
      */
     pub fn center(&self) -> [f64; 2] {
-        return self.center;
+        self.center
     }
 
     /**
     Returns the radius of `self`.
      */
     pub fn radius(&self) -> f64 {
-        return self.radius;
+        self.radius
     }
 
     /**
     Returns the start angle of `self` in rad.
      */
     pub fn start_angle(&self) -> f64 {
-        return self.start_angle;
+        self.start_angle
     }
 
     /**
@@ -156,7 +151,7 @@ impl ArcSegment {
     [`ArcSegment::stop_angle`].
      */
     pub fn sweep_angle(&self) -> f64 {
-        return self.sweep_angle;
+        self.sweep_angle
     }
 
     /**
@@ -173,7 +168,7 @@ impl ArcSegment {
     ```
      */
     pub fn stop_angle(&self) -> f64 {
-        return self.start_angle() + self.sweep_angle();
+        self.start_angle() + self.sweep_angle()
     }
 
     /**
@@ -182,7 +177,7 @@ impl ArcSegment {
     [`ArcSegment::start`] to [`ArcSegment::stop`].
      */
     pub fn is_positive(&self) -> bool {
-        return self.sweep_angle().is_sign_positive();
+        self.sweep_angle().is_sign_positive()
     }
 
     /**
@@ -205,7 +200,7 @@ impl ArcSegment {
     ```
      */
     pub fn circle(center: [f64; 2], radius: f64) -> crate::error::Result<Self> {
-        return Self::from_center_radius_start_sweep_angle(center, radius, 0.0, TAU);
+        Self::from_center_radius_start_sweep_angle(center, radius, 0.0, TAU)
     }
 
     /**
@@ -255,12 +250,12 @@ impl ArcSegment {
             sweep_angle % TAU
         };
 
-        return Ok(ArcSegment {
+        Ok(ArcSegment {
             center,
             radius,
             start_angle,
             sweep_angle,
-        });
+        })
     }
 
     /**
@@ -299,12 +294,7 @@ impl ArcSegment {
         stop_angle: f64,
     ) -> crate::error::Result<Self> {
         let sweep_angle = stop_angle - start_angle;
-        return Self::from_center_radius_start_sweep_angle(
-            center,
-            radius,
-            start_angle,
-            sweep_angle,
-        );
+        Self::from_center_radius_start_sweep_angle(center, radius, start_angle, sweep_angle)
     }
 
     /**
@@ -313,7 +303,7 @@ impl ArcSegment {
     in the following cases:
     - `middle` is identical to `start` or `stop`.
     - The three points are collinear (which results in the radius becoming
-    infinite).
+      infinite).
 
     ```
     use planar_geo::prelude::*;
@@ -350,12 +340,7 @@ impl ArcSegment {
         let sweep_angle = calculate_sweep_angle(start_angle, stop_angle, is_positive);
 
         let radius = ((start[0] - center[0]).powi(2) + (start[1] - center[1]).powi(2)).sqrt();
-        return ArcSegment::from_center_radius_start_sweep_angle(
-            center,
-            radius,
-            start_angle,
-            sweep_angle,
-        );
+        ArcSegment::from_center_radius_start_sweep_angle(center, radius, start_angle, sweep_angle)
     }
 
     /**
@@ -389,12 +374,7 @@ impl ArcSegment {
     ) -> crate::error::Result<Self> {
         let start_angle = (start[1] - center[1]).atan2(start[0] - center[0]);
         let radius = ((start[0] - center[0]).powi(2) + (start[1] - center[1]).powi(2)).sqrt();
-        return ArcSegment::from_center_radius_start_sweep_angle(
-            center,
-            radius,
-            start_angle,
-            sweep_angle,
-        );
+        ArcSegment::from_center_radius_start_sweep_angle(center, radius, start_angle, sweep_angle)
     }
 
     /// Creates an [`ArcSegment`] from its `start` point, `stop` point and
@@ -600,13 +580,7 @@ impl ArcSegment {
             compare_variables!(radius_start_center == radius_stop_center)?;
         }
 
-        return ArcSegment::from_start_stop_radius(
-            start,
-            stop,
-            radius_start_center,
-            positive,
-            large_arc,
-        );
+        ArcSegment::from_start_stop_radius(start, stop, radius_start_center, positive, large_arc)
     }
 
     /**
@@ -702,7 +676,7 @@ impl ArcSegment {
     - `start`, `corner` and `stop` are collinear
     - `radius` is not positive.
     - The arc does not meet the corner line segments because the `radius` is too
-    large.
+      large.
 
     # Examples
 
@@ -736,22 +710,19 @@ impl ArcSegment {
         let start_angle = (corner[1] - start[1]).atan2(corner[0] - start[0]);
         let stop_angle = (corner[1] - stop[1]).atan2(corner[0] - stop[0]);
 
-        let pos_sweep_angle: f64;
-        let neg_sweep_angle: f64;
-
         // Values for a counter-clockwise arc
-        if stop_angle < start_angle {
-            pos_sweep_angle = stop_angle + TAU - start_angle;
+        let pos_sweep_angle = if stop_angle < start_angle {
+            stop_angle + TAU - start_angle
         } else {
-            pos_sweep_angle = stop_angle - start_angle;
-        }
+            stop_angle - start_angle
+        };
 
         // Values for a clockwise arc
-        if stop_angle > start_angle {
-            neg_sweep_angle = start_angle + TAU - stop_angle;
+        let neg_sweep_angle = if stop_angle > start_angle {
+            start_angle + TAU - stop_angle
         } else {
-            neg_sweep_angle = start_angle - stop_angle;
-        }
+            start_angle - stop_angle
+        };
 
         // Angle between the sides (absolute value must be smaller than 180 degree)
         let mut sweep_angle: f64;
@@ -763,7 +734,7 @@ impl ArcSegment {
             sweep_angle = neg_sweep_angle;
             dir = -0.5;
         }
-        sweep_angle = sweep_angle % TAU;
+        sweep_angle %= TAU;
 
         // Segment length between fillet start point and cornerent point
         let mut segment_len = radius / (sweep_angle / 2.0).tan().abs();
@@ -773,12 +744,11 @@ impl ArcSegment {
         let delta_cn = ((corner[0] - stop[0]).powi(2) + (corner[1] - stop[1]).powi(2)).sqrt();
 
         // Check if the radius is small enough to produce rounded corners
-        let min_dist: f64;
-        if delta_pc > delta_cn {
-            min_dist = delta_cn;
+        let min_dist = if delta_pc > delta_cn {
+            delta_cn
         } else {
-            min_dist = delta_pc;
-        }
+            delta_pc
+        };
         let radius = if segment_len > min_dist {
             segment_len = min_dist;
             segment_len * (sweep_angle / 2.0).tan()
@@ -813,7 +783,7 @@ impl ArcSegment {
         let ym = (start_angle + sweep_angle * dir).sin() * radius + yc;
         let middle_fillet = [xm, ym];
 
-        return ArcSegment::from_start_middle_stop(start_fillet, middle_fillet, stop_fillet);
+        ArcSegment::from_start_middle_stop(start_fillet, middle_fillet, stop_fillet)
     }
 
     /**
@@ -821,7 +791,7 @@ impl ArcSegment {
     2*pi rad)
      */
     pub fn is_circle(&self) -> bool {
-        return self.sweep_angle().abs() >= TAU;
+        self.sweep_angle().abs() >= TAU
     }
 
     /**
@@ -855,13 +825,13 @@ impl ArcSegment {
 
         // Arc is counter-clockwise
         if sweep_angle > 0.0 {
-            return (angle >= start_angle && angle <= stop_angle)
+            (angle >= start_angle && angle <= stop_angle)
                 || (angle + TAU >= start_angle && angle + TAU <= stop_angle)
-                || (angle - TAU >= start_angle && angle - TAU <= stop_angle);
+                || (angle - TAU >= start_angle && angle - TAU <= stop_angle)
         } else {
-            return (angle >= stop_angle && angle <= start_angle)
+            (angle >= stop_angle && angle <= start_angle)
                 || (angle + TAU >= stop_angle && angle + TAU <= start_angle)
-                || (angle - TAU >= stop_angle && angle - TAU <= start_angle);
+                || (angle - TAU >= stop_angle && angle - TAU <= start_angle)
         }
     }
 
@@ -883,12 +853,12 @@ impl ArcSegment {
     ```
      */
     pub fn start(&self) -> [f64; 2] {
-        let mut c = self.center.clone();
+        let mut c = self.center;
         c.translate([
             self.radius * self.start_angle().cos(),
             self.radius * self.start_angle().sin(),
         ]);
-        return c;
+        c
     }
 
     /**
@@ -909,12 +879,12 @@ impl ArcSegment {
     ```
      */
     pub fn stop(&self) -> [f64; 2] {
-        let mut c = self.center.clone();
+        let mut c = self.center;
         c.translate([
             self.radius * self.stop_angle().cos(),
             self.radius * self.stop_angle().sin(),
         ]);
-        return c;
+        c
     }
 
     /**
@@ -936,7 +906,7 @@ impl ArcSegment {
     ```
      */
     pub fn number_points(&self) -> usize {
-        return 3;
+        3
     }
 
     /**
@@ -959,7 +929,7 @@ impl ArcSegment {
     ```
      */
     pub fn length(&self) -> f64 {
-        return (self.radius() * self.sweep_angle()).abs();
+        (self.radius() * self.sweep_angle()).abs()
     }
 
     /**
@@ -977,7 +947,7 @@ impl ArcSegment {
     ```
      */
     pub fn centroid(&self) -> [f64; 2] {
-        return CentroidData::from(self).into();
+        CentroidData::from(self).into()
     }
 
     /**
@@ -1028,10 +998,10 @@ impl ArcSegment {
     pub fn segment_point(&self, normalized: f64) -> [f64; 2] {
         let normalized = normalized.clamp(0.0, 1.0);
         let angle = self.start_angle() + normalized * self.sweep_angle;
-        return [
+        [
             self.center[0] + self.radius * angle.cos(),
             self.center[1] + self.radius * angle.sin(),
-        ];
+        ]
     }
 
     /**
@@ -1084,11 +1054,11 @@ impl ArcSegment {
             }
         };
 
-        return super::PolygonPointsIterator {
+        super::PolygonPointsIterator {
             index: 0,
             num_segs,
             segment: super::SegmentRef::ArcSegment(self),
-        };
+        }
     }
 
     /**
@@ -1111,7 +1081,7 @@ impl ArcSegment {
     ```
      */
     pub fn points<'a>(&'a self) -> super::PolygonPointsIterator<'a> {
-        return self.polygonize(super::SegmentPolygonizer::InnerSegments(1));
+        self.polygonize(super::SegmentPolygonizer::InnerSegments(1))
     }
 
     /**
@@ -1186,7 +1156,7 @@ impl ArcSegment {
     ```
      */
     pub fn is_tangent(&self, line_segment: &super::LineSegment) -> bool {
-        return line_segment.is_tangent(self);
+        line_segment.is_tangent(self)
     }
 
     /// Returns whether `self` and `other` are touching.
@@ -1246,9 +1216,8 @@ impl ArcSegment {
     /// assert!(c1.touches_segment(&ls));
     /// ```
     pub fn touches_segment<'a, T: Into<super::SegmentRef<'a>>>(&self, other: T) -> bool {
-        return self
-            .touches_and_intersections(other.into(), DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
-            .0;
+        self.touches_and_intersections(other.into(), DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+            .0
     }
 
     pub(crate) fn touches_and_intersections(
@@ -1258,17 +1227,17 @@ impl ArcSegment {
         max_relative: f64,
     ) -> (bool, PrimitiveIntersections) {
         fn ep_as(s: &super::ArcSegment, pt: [f64; 2], epsilon: f64, max_relative: f64) -> bool {
-            return relative_eq!(
+            relative_eq!(
                 pt,
                 s.start(),
                 epsilon = epsilon,
                 max_relative = max_relative
-            ) || relative_eq!(pt, s.stop(), epsilon = epsilon, max_relative = max_relative);
+            ) || relative_eq!(pt, s.stop(), epsilon = epsilon, max_relative = max_relative)
         }
 
         match other {
             super::SegmentRef::LineSegment(line_segment) => {
-                return line_segment.touches_and_intersections(self.into(), epsilon, max_relative);
+                line_segment.touches_and_intersections(self.into(), epsilon, max_relative)
             }
             super::SegmentRef::ArcSegment(arc_segment) => {
                 if std::ptr::eq(self, arc_segment) {
@@ -1299,7 +1268,7 @@ impl ArcSegment {
                         // of the same circle and therefore touch
                         if self
                             .with_tolerance(epsilon, max_relative)
-                            .same_circle(&arc_segment)
+                            .same_circle(arc_segment)
                         {
                             true
                         } else {
@@ -1311,7 +1280,7 @@ impl ArcSegment {
                         }
                     }
                 };
-                return (touches, intersections);
+                (touches, intersections)
             }
         }
     }
@@ -1430,7 +1399,7 @@ impl ArcSegment {
                 intersections.push([xb + ox, yb + oy]);
             }
         }
-        return intersections;
+        intersections
     }
 
     /// Split arc in y-monotonic segments.
@@ -1517,7 +1486,7 @@ impl ArcSegment {
             }
         }
 
-        return arcs;
+        arcs
     }
 }
 
@@ -1540,7 +1509,7 @@ impl Transformation for ArcSegment {
         self.radius *= factor;
     }
 
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
         // Treatment of special case: vertical line
         if start[0] == stop[0] {
             self.center = [-self.center[0] + 2.0 * start[0], self.center[1]];
@@ -1576,16 +1545,16 @@ impl ToBoundingBox for ArcSegment {
     fn bounding_box(&self) -> BoundingBox {
         let c = self.center();
 
-        let mut xmin_pt = c.clone();
+        let mut xmin_pt = c;
         xmin_pt.translate([-self.radius(), 0.0]);
 
-        let mut xmax_pt = c.clone();
+        let mut xmax_pt = c;
         xmax_pt.translate([self.radius(), 0.0]);
 
-        let mut ymin_pt = c.clone();
+        let mut ymin_pt = c;
         ymin_pt.translate([0.0, -self.radius()]);
 
-        let mut ymax_pt = c.clone();
+        let mut ymax_pt = c;
         ymax_pt.translate([0.0, self.radius()]);
 
         let start = self.start();
@@ -1635,7 +1604,7 @@ impl ToBoundingBox for ArcSegment {
             }
         };
 
-        return BoundingBox::new(xmin, xmax, ymin, ymax);
+        BoundingBox::new(xmin, xmax, ymin, ymax)
     }
 }
 
@@ -1647,11 +1616,11 @@ impl approxim::AbsDiffEq for ArcSegment {
     }
 
     fn abs_diff_eq(&self, other: &Self, epsilon: f64) -> bool {
-        return self.start().abs_diff_eq(&other.start(), epsilon)
+        self.start().abs_diff_eq(&other.start(), epsilon)
             && self
                 .segment_point(0.5)
                 .abs_diff_eq(&other.segment_point(0.5), epsilon)
-            && self.stop().abs_diff_eq(&other.stop(), epsilon);
+            && self.stop().abs_diff_eq(&other.stop(), epsilon)
     }
 }
 
@@ -1661,17 +1630,14 @@ impl approxim::RelativeEq for ArcSegment {
     }
 
     fn relative_eq(&self, other: &Self, epsilon: f64, max_relative: f64) -> bool {
-        return self
-            .start()
+        self.start()
             .relative_eq(&other.start(), epsilon, max_relative)
-            && self.segment_point(0.5).relative_eq(
-                &other.segment_point(0.5),
-                epsilon,
-                max_relative,
-            )
+            && self
+                .segment_point(0.5)
+                .relative_eq(&other.segment_point(0.5), epsilon, max_relative)
             && self
                 .stop()
-                .relative_eq(&other.stop(), epsilon, max_relative);
+                .relative_eq(&other.stop(), epsilon, max_relative)
     }
 }
 
@@ -1681,11 +1647,11 @@ impl approxim::UlpsEq for ArcSegment {
     }
 
     fn ulps_eq(&self, other: &Self, epsilon: f64, max_ulps: u32) -> bool {
-        return self.start().ulps_eq(&other.start(), epsilon, max_ulps)
+        self.start().ulps_eq(&other.start(), epsilon, max_ulps)
             && self
                 .segment_point(0.5)
                 .ulps_eq(&other.segment_point(0.5), epsilon, max_ulps)
-            && self.stop().ulps_eq(&other.stop(), epsilon, max_ulps);
+            && self.stop().ulps_eq(&other.stop(), epsilon, max_ulps)
     }
 }
 
@@ -1773,11 +1739,11 @@ pub fn three_point_arc_center(
     stop: [f64; 2],
 ) -> crate::error::Result<[f64; 2]> {
     fn determinant(m: [f64; 9]) -> f64 {
-        return m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6])
-            + m[2] * (m[3] * m[7] - m[4] * m[6]);
+        m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6])
+            + m[2] * (m[3] * m[7] - m[4] * m[6])
     }
 
-    if geometry_predicates::orient2d(start.into(), middle.into(), stop.into()) == 0.0 {
+    if geometry_predicates::orient2d(start, middle, stop) == 0.0 {
         return Err(crate::error::ErrorType::Collinear([start, middle, stop]).into());
     }
 
@@ -1797,7 +1763,7 @@ pub fn three_point_arc_center(
 
     let x0 = 0.5 * m12_det / m11_det;
     let y0 = -0.5 * m13_det / m11_det;
-    return Ok([x0, y0]);
+    Ok([x0, y0])
 }
 
 /**
@@ -1826,7 +1792,7 @@ pub fn three_point_arc_is_positive(start: [f64; 2], middle: [f64; 2], stop: [f64
     */
     let z = (stop[0] - start[0]) * (middle[1] - start[1])
         - (stop[1] - start[1]) * (middle[0] - start[0]);
-    return z < 0.0;
+    z < 0.0
 }
 
 /**
@@ -1849,7 +1815,7 @@ pub fn calculate_sweep_angle(start_angle: f64, stop_angle: f64, positive: bool) 
             sweep_angle = (stop_angle - start_angle) - TAU;
         }
     }
-    return sweep_angle;
+    sweep_angle
 }
 
 impl crate::private::Sealed for ArcSegment {}
@@ -1935,7 +1901,7 @@ impl<'c> Primitive for Context<'c, ArcSegment> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
+        geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 }
 
@@ -1973,9 +1939,9 @@ impl PrimitiveWithTol for ArcSegment {
             max_relative = max_relative
         ) {
             let angle = shifted_pt[1].atan2(shifted_pt[0]);
-            return self.covers_angle(angle);
+            self.covers_angle(angle)
         } else {
-            return false;
+            false
         }
     }
 
@@ -2017,10 +1983,8 @@ impl PrimitiveWithTol for ArcSegment {
 
                 if relative_ne!(start, pt1, epsilon = epsilon, max_relative = max_relative)
                     && relative_ne!(stop, pt1, epsilon = epsilon, max_relative = max_relative)
-                {
-                    false
-                } else if relative_ne!(start, pt2, epsilon = epsilon, max_relative = max_relative)
-                    && relative_ne!(stop, pt2, epsilon = epsilon, max_relative = max_relative)
+                    || relative_ne!(start, pt2, epsilon = epsilon, max_relative = max_relative)
+                        && relative_ne!(stop, pt2, epsilon = epsilon, max_relative = max_relative)
                 {
                     false
                 } else {
@@ -2037,7 +2001,7 @@ impl PrimitiveWithTol for ArcSegment {
         _epsilon: f64,
         _max_relative: f64,
     ) -> bool {
-        return false;
+        false
     }
 
     fn covers_line_tol(
@@ -2046,7 +2010,7 @@ impl PrimitiveWithTol for ArcSegment {
         _epsilon: f64,
         _max_relative: f64,
     ) -> bool {
-        return false;
+        false
     }
 
     fn intersections_line_tol(
@@ -2161,7 +2125,7 @@ impl PrimitiveWithTol for ArcSegment {
                 intersections.push(i);
             }
         }
-        return intersections;
+        intersections
     }
 }
 
@@ -2193,9 +2157,9 @@ impl<'c> Context<'c, ArcSegment> {
     This is the tolerance-aware counterpart of [`ArcSegment::is_tangent`].
     */
     pub fn is_tangent(&self, line_segment: &super::LineSegment) -> bool {
-        return line_segment
+        line_segment
             .with_tolerance(self.epsilon, self.max_relative)
-            .is_tangent(self.inner);
+            .is_tangent(self.inner)
     }
 
     /**
@@ -2205,9 +2169,8 @@ impl<'c> Context<'c, ArcSegment> {
     This is the tolerance-aware counterpart of [`ArcSegment::touches_segment`].
     */
     pub fn touches_segment<'a, T: Into<super::SegmentRef<'a>>>(&self, other: T) -> bool {
-        return self
-            .inner
+        self.inner
             .touches_and_intersections(other.into(), self.epsilon, self.max_relative)
-            .0;
+            .0
     }
 }

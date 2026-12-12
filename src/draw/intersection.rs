@@ -47,7 +47,7 @@ fn draw_segment_of_polysegment(
     if let Some(segment) = polysegment.get(segment_key.segment_idx) {
         segment.draw(style, context)?;
     }
-    return Ok(());
+    Ok(())
 }
 
 fn draw_segment_of_shape(
@@ -59,7 +59,7 @@ fn draw_segment_of_shape(
     if let Some(contour) = shape.contours().get(segment_key.contour_idx) {
         draw_segment_of_polysegment(contour.polysegment(), style, segment_key, context)?;
     }
-    return Ok(());
+    Ok(())
 }
 
 fn draw_segment_of_drawable(
@@ -218,6 +218,6 @@ impl Intersection {
         context.identity_matrix();
         context.stroke()?;
         context.restore()?;
-        return Ok(());
+        Ok(())
     }
 }

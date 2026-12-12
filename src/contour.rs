@@ -172,14 +172,14 @@ impl Contour {
     ```
      */
     pub fn new(polysegment: Polysegment) -> Self {
-        return polysegment.into();
+        polysegment.into()
     }
 
     /**
     Returns a reference to the underlying [`Polysegment`].
      */
     pub fn polysegment(&self) -> &Polysegment {
-        return &self.0;
+        &self.0
     }
 
     /**
@@ -189,7 +189,7 @@ impl Contour {
     e.g. its iterators, accessor methods etc.
      */
     pub fn vec_deque(&self) -> &VecDeque<Segment> {
-        return self.0.vec_deque();
+        self.0.vec_deque()
     }
 
     /**
@@ -211,7 +211,7 @@ impl Contour {
         // Note: When making a contour out of a polysegment, the underlying
         // VecDeque is made contiguous, hence the first slice covers all
         // segments and the second one is empty
-        return self.0.as_slices().0;
+        self.0.as_slices().0
     }
 
     /**
@@ -229,7 +229,7 @@ impl Contour {
     ```
      */
     pub fn back(&self) -> Option<&Segment> {
-        return self.0.back();
+        self.0.back()
     }
 
     /**
@@ -246,7 +246,7 @@ impl Contour {
     assert_eq!(contour.front(), Some(&ls));
      */
     pub fn front(&self) -> Option<&Segment> {
-        return self.0.front();
+        self.0.front()
     }
 
     /**
@@ -267,7 +267,7 @@ impl Contour {
     ```
      */
     pub fn is_empty(&self) -> bool {
-        return self.0.is_empty();
+        self.0.is_empty()
     }
 
     /**
@@ -287,7 +287,7 @@ impl Contour {
     ```
      */
     pub fn get(&self, index: usize) -> Option<&Segment> {
-        return self.0.get(index);
+        self.0.get(index)
     }
 
     /**
@@ -310,7 +310,7 @@ impl Contour {
     assert_eq!(contour[1].stop(), [1.0, 0.0]);
     ```
      */
-    pub fn reverse(&mut self) -> () {
+    pub fn reverse(&mut self) {
         self.0.reverse();
     }
 
@@ -327,14 +327,14 @@ impl Contour {
     ```
      */
     pub fn len(&self) -> usize {
-        return self.0.len();
+        self.0.len()
     }
 
     /**
     Returns a front-to-back iterator over all [`Segment`]s of `self`.
      */
     pub fn segments(&self) -> std::collections::vec_deque::Iter<'_, Segment> {
-        return self.0.segments();
+        self.0.segments()
     }
 
     /**
@@ -342,7 +342,7 @@ impl Contour {
      */
     #[cfg(feature = "rayon")]
     pub fn segments_par(&self) -> rayon::collections::vec_deque::Iter<'_, Segment> {
-        return self.0.segments_par();
+        self.0.segments_par()
     }
 
     /**
@@ -364,7 +364,7 @@ impl Contour {
     ```
      */
     pub fn points(&self) -> PointIterator<'_> {
-        return PointIterator::new(self.polysegment(), true, Polygonizer::default());
+        PointIterator::new(self.polysegment(), true, Polygonizer::default())
     }
 
     /**
@@ -374,7 +374,7 @@ impl Contour {
     within [`Polygonizer`]. See the docstring of the latter fore more.
      */
     pub fn polygonize(&self, polygonizer: Polygonizer) -> PointIterator<'_> {
-        return PointIterator::new(self.polysegment(), true, polygonizer);
+        PointIterator::new(self.polysegment(), true, polygonizer)
     }
 
     /**
@@ -424,6 +424,7 @@ impl Contour {
     1) triangle start -> stop -> origin
     2) circular segment start -> stop -> arc center
     3) triangle start -> stop -> center.
+
     Calculate the areas of those segments, then sum them up: `A = A1 + A2 - A3`.
 
     All areas are then summed up, taking their sign into account.
@@ -440,8 +441,7 @@ impl Contour {
     ```
     */
     pub fn area(&self) -> f64 {
-        return self
-            .segments()
+        self.segments()
             .map(|segment| match segment {
                 Segment::LineSegment(line) => {
                     0.5 * (line.start()[0] * line.stop()[1] - line.stop()[0] * line.start()[1])
@@ -465,11 +465,11 @@ impl Contour {
                     let radius = arc.radius();
                     let area_2 = 0.5 * angle * radius.powi(2);
 
-                    return area_13 + area_2;
+                    area_13 + area_2
                 }
             })
             .sum::<f64>()
-            .abs();
+            .abs()
     }
 
     /**
@@ -488,7 +488,7 @@ impl Contour {
     ```
      */
     pub fn length(&self) -> f64 {
-        return self.polysegment().length();
+        self.polysegment().length()
     }
 
     /**
@@ -511,9 +511,9 @@ impl Contour {
         match ArcSegment::circle(center, radius) {
             Ok(segment) => {
                 let polysegment = Polysegment::from(Segment::from(segment));
-                return Contour::new(polysegment);
+                Contour::new(polysegment)
             }
-            Err(_) => return Contour::new(Polysegment::new()),
+            Err(_) => Contour::new(Polysegment::new()),
         }
     }
 
@@ -547,8 +547,7 @@ impl Contour {
         let upper_left = [xmin, ymax];
         let lower_right = [xmax, ymin];
         let upper_right = [xmax, ymax];
-        return Polysegment::from_points(&[upper_left, lower_left, lower_right, upper_right])
-            .into();
+        Polysegment::from_points(&[upper_left, lower_left, lower_right, upper_right]).into()
     }
 
     /**
@@ -619,16 +618,17 @@ impl Contour {
         let x_head_outer_r = x_flat_end_center + 0.5 * triangle_side_length * sin;
         let y_head_outer_r = y_flat_end_center - 0.5 * triangle_side_length * cos;
 
-        let mut vertices: Vec<[f64; 2]> = Vec::with_capacity(7);
-        vertices.push([x_tail_l, y_tail_l]);
-        vertices.push([x_tail_to_head_l, y_tail_to_head_l]);
-        vertices.push([x_head_outer_l, y_head_outer_l]);
-        vertices.push([x_pointed_end, y_pointed_end]);
-        vertices.push([x_head_outer_r, y_head_outer_r]);
-        vertices.push([x_tail_to_head_r, y_tail_to_head_r]);
-        vertices.push([x_tail_r, y_tail_r]);
+        let vertices = [
+            [x_tail_l, y_tail_l],
+            [x_tail_to_head_l, y_tail_to_head_l],
+            [x_head_outer_l, y_head_outer_l],
+            [x_pointed_end, y_pointed_end],
+            [x_head_outer_r, y_head_outer_r],
+            [x_tail_to_head_r, y_tail_to_head_r],
+            [x_tail_r, y_tail_r],
+        ];
 
-        return Ok(Polysegment::from_points(&vertices).into());
+        Ok(Polysegment::from_points(&vertices).into())
     }
 
     /**
@@ -661,7 +661,7 @@ impl Contour {
     ) -> crate::error::Result<Self> {
         let length = ((head[0] - tail[0]).powi(2) + (head[1] - tail[1]).powi(2)).sqrt();
         let angle = (head[1] - tail[1]).atan2(head[0] - tail[0]);
-        return Contour::arrow_from_tail_length_angle(tail, length, angle, stem_width, head_size);
+        Contour::arrow_from_tail_length_angle(tail, length, angle, stem_width, head_size)
     }
 
     /**
@@ -700,7 +700,7 @@ impl Contour {
         let x_tail = head[0] - length * angle.cos();
         let y_tail = head[1] - length * angle.sin();
         let tail = [x_tail, y_tail];
-        return Contour::arrow_from_tail_length_angle(tail, length, angle, stem_width, head_size);
+        Contour::arrow_from_tail_length_angle(tail, length, angle, stem_width, head_size)
     }
 
     /**
@@ -711,7 +711,7 @@ impl Contour {
      */
     #[cfg(feature = "convex_hull")]
     pub fn convex_hull(&self, polygonizer: Polygonizer) -> planar_convex_hull::ConvexHullIter {
-        return self.polysegment().convex_hull(polygonizer);
+        self.polysegment().convex_hull(polygonizer)
     }
 
     /// Detects if a point is covered / contained a contour using the
@@ -850,9 +850,9 @@ impl Contour {
         }
 
         if inside {
-            return Ok(Covered::Inside);
+            Ok(Covered::Inside)
         } else {
-            return Err(NotCovered::Outside);
+            Err(NotCovered::Outside)
         }
     }
 
@@ -934,26 +934,24 @@ impl WithContext for Contour {}
 
 impl Composite for Contour {
     fn segment(&self, key: SegmentKey) -> Option<&crate::segment::Segment> {
-        return self.polysegment().segment(key);
+        self.polysegment().segment(key)
     }
 
     fn num_segments(&self) -> usize {
-        return self.polysegment().num_segments();
+        self.polysegment().num_segments()
     }
 
     fn centroid(&self) -> [f64; 2] {
-        return CentroidData::from(self).into();
+        CentroidData::from(self).into()
     }
 
-    fn iter<'a>(&'a self) -> impl Iterator<Item = (SegmentKey, &'a crate::segment::Segment)> {
-        return self.0.iter();
+    fn iter(&self) -> impl Iterator<Item = (SegmentKey, &crate::segment::Segment)> {
+        self.0.iter()
     }
 
     #[cfg(feature = "rayon")]
-    fn par_iter<'a>(
-        &'a self,
-    ) -> impl ParallelIterator<Item = (SegmentKey, &'a crate::segment::Segment)> {
-        return self.0.par_iter();
+    fn par_iter(&self) -> impl ParallelIterator<Item = (SegmentKey, &crate::segment::Segment)> {
+        self.0.par_iter()
     }
 
     fn contains<'a, T: Into<GeometryRef<'a>>>(&self, other: T) -> Result<Contained, NotContained> {
@@ -1091,12 +1089,12 @@ impl<'c> Composite for Context<'c, Contour> {
         self.inner.segment(key)
     }
 
-    fn iter<'a>(&'a self) -> impl Iterator<Item = (SegmentKey, &'a Segment)> {
+    fn iter(&self) -> impl Iterator<Item = (SegmentKey, &Segment)> {
         self.inner.iter()
     }
 
     #[cfg(feature = "rayon")]
-    fn par_iter<'a>(&'a self) -> impl ParallelIterator<Item = (SegmentKey, &'a Segment)> {
+    fn par_iter(&self) -> impl ParallelIterator<Item = (SegmentKey, &Segment)> {
         self.inner.par_iter()
     }
 
@@ -1292,8 +1290,7 @@ impl CompositeWithTol for Contour {
         max_relative: f64,
     ) -> impl Iterator<Item = Intersection> + 'a {
         let self_intersection = std::ptr::eq(self, contour);
-        return self
-            .polysegment()
+        self.polysegment()
             .intersections_polysegment_tol(contour.polysegment(), epsilon, max_relative)
             .filter(move |i| {
                 if self_intersection {
@@ -1301,7 +1298,7 @@ impl CompositeWithTol for Contour {
                 } else {
                     true
                 }
-            });
+            })
     }
 
     #[cfg(feature = "rayon")]
@@ -1312,8 +1309,7 @@ impl CompositeWithTol for Contour {
         max_relative: f64,
     ) -> impl ParallelIterator<Item = Intersection> + 'a {
         let self_intersection = std::ptr::eq(self, contour);
-        return self
-            .polysegment()
+        self.polysegment()
             .intersections_polysegment_par_tol(contour.polysegment(), epsilon, max_relative)
             .filter(move |i| {
                 if self_intersection {
@@ -1321,7 +1317,7 @@ impl CompositeWithTol for Contour {
                 } else {
                     true
                 }
-            });
+            })
     }
 
     fn intersections_shape_tol<'a>(
@@ -1395,7 +1391,7 @@ impl CompositeWithTol for Contour {
             return Err(NotContained::Intersection(i));
         }
 
-        return Ok(Contained::Inside);
+        Ok(Contained::Inside)
     }
 
     fn contains_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1480,20 +1476,20 @@ impl CompositeWithTol for Contour {
                 // Create individual segments out of the sorted intersections
                 // and check if their middle point is contained in self
                 for w in intersections.windows(2) {
-                    if let Some(start) = w.get(0) {
-                        if let Some(stop) = w.get(1) {
-                            let mx = 0.5 * (start[0] + stop[0]);
-                            let my = 0.5 * (start[1] + stop[1]);
-                            if self
-                                .contains_point_tol(&[mx, my], epsilon, max_relative, in_parallel)
-                                .is_ok()
-                            {
-                                return Ok(Overlap::Point([mx, my]));
-                            }
+                    if let Some(start) = w.first()
+                        && let Some(stop) = w.get(1)
+                    {
+                        let mx = 0.5 * (start[0] + stop[0]);
+                        let my = 0.5 * (start[1] + stop[1]);
+                        if self
+                            .contains_point_tol(&[mx, my], epsilon, max_relative, in_parallel)
+                            .is_ok()
+                        {
+                            return Ok(Overlap::Point([mx, my]));
                         }
                     }
                 }
-                return Err(NoOverlap::NoPointContained);
+                Err(NoOverlap::NoPointContained)
             }
             SegmentRef::ArcSegment(arc_segment) => {
                 /*
@@ -1570,21 +1566,21 @@ impl CompositeWithTol for Contour {
                 angles.sort_unstable_by(f64::total_cmp);
 
                 for w in angles.windows(2) {
-                    if let Some(start) = w.get(0) {
-                        if let Some(stop) = w.get(1) {
-                            let mid_angle = 0.5 * (stop + start);
-                            let mx = c[0] + r * mid_angle.cos();
-                            let my = c[1] + r * mid_angle.sin();
-                            if self
-                                .contains_point_tol(&[mx, my], epsilon, max_relative, in_parallel)
-                                .is_ok()
-                            {
-                                return Ok(Overlap::Point([mx, my]));
-                            }
+                    if let Some(start) = w.first()
+                        && let Some(stop) = w.get(1)
+                    {
+                        let mid_angle = 0.5 * (stop + start);
+                        let mx = c[0] + r * mid_angle.cos();
+                        let my = c[1] + r * mid_angle.sin();
+                        if self
+                            .contains_point_tol(&[mx, my], epsilon, max_relative, in_parallel)
+                            .is_ok()
+                        {
+                            return Ok(Overlap::Point([mx, my]));
                         }
                     }
                 }
-                return Err(NoOverlap::NoPointContained);
+                Err(NoOverlap::NoPointContained)
             }
         }
     }
@@ -1618,12 +1614,12 @@ impl CompositeWithTol for Contour {
                 .contains_any_segment_tol(s, epsilon, max_relative, in_parallel)
                 .is_ok()
             {
-                return Some(Overlap::Segment {
+                Some(Overlap::Segment {
                     key: SegmentKey::from_segment_idx(segment_idx),
                     key_of_self: false,
-                });
+                })
             } else {
-                return None;
+                None
             }
         };
         if let Some(o) = crate::execution::dispatch!(
@@ -1651,7 +1647,7 @@ impl CompositeWithTol for Contour {
                 self_covers_other: false,
             });
         }
-        return Err(NoOverlap::NoPointContained);
+        Err(NoOverlap::NoPointContained)
     }
 
     fn contains_any_shape_tol(
@@ -1662,9 +1658,9 @@ impl CompositeWithTol for Contour {
         in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
         // NoOverlap has no switch method
-        return shape
+        shape
             .contains_any_contour_tol(self, epsilon, max_relative, in_parallel)
-            .map(Overlap::switch);
+            .map(Overlap::switch)
     }
 
     fn contains_any_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1773,24 +1769,24 @@ impl CompositeWithTol for Contour {
                 // Create individual segments out of the sorted intersections
                 // and check if their middle point is outside self.
                 for w in intersections.windows(2) {
-                    if let Some(start) = w.get(0) {
-                        if let Some(stop) = w.get(1) {
-                            let mx = 0.5 * (start.point[0] + stop.point[0]);
-                            let my = 0.5 * (start.point[1] + stop.point[1]);
-                            if let Err(err) =
-                                self.covers_point_tol(&[mx, my], epsilon, max_relative, in_parallel)
-                            {
-                                match err {
-                                    NotCovered::Intersection(_) => {
-                                        return Err(NotCovered::Intersection(start.clone()));
-                                    }
-                                    _ => return Err(err),
+                    if let Some(start) = w.first()
+                        && let Some(stop) = w.get(1)
+                    {
+                        let mx = 0.5 * (start.point[0] + stop.point[0]);
+                        let my = 0.5 * (start.point[1] + stop.point[1]);
+                        if let Err(err) =
+                            self.covers_point_tol(&[mx, my], epsilon, max_relative, in_parallel)
+                        {
+                            match err {
+                                NotCovered::Intersection(_) => {
+                                    return Err(NotCovered::Intersection(*start));
                                 }
+                                _ => return Err(err),
                             }
                         }
                     }
                 }
-                return Ok(Covered::Inside);
+                Ok(Covered::Inside)
             }
             SegmentRef::ArcSegment(arc_segment) => {
                 /*
@@ -1848,7 +1844,7 @@ impl CompositeWithTol for Contour {
                                 a
                             }
                         };
-                        return (angle, i);
+                        (angle, i)
                     },
                 );
 
@@ -1892,33 +1888,28 @@ impl CompositeWithTol for Contour {
 
                 let mut covered = None;
                 for w in angles.windows(2) {
-                    if let Some(start) = w.get(0) {
-                        if let Some(stop) = w.get(1) {
-                            let mid_angle = 0.5 * (start.0 + stop.0);
-                            let mx = c[0] + r * mid_angle.cos();
-                            let my = c[1] + r * mid_angle.sin();
+                    if let Some(start) = w.first()
+                        && let Some(stop) = w.get(1)
+                    {
+                        let mid_angle = 0.5 * (start.0 + stop.0);
+                        let mx = c[0] + r * mid_angle.cos();
+                        let my = c[1] + r * mid_angle.sin();
 
-                            match self.covers_point_tol(
-                                &[mx, my],
-                                epsilon,
-                                max_relative,
-                                in_parallel,
-                            ) {
-                                Ok(ok) => covered = Some(ok),
-                                Err(err) => match err {
-                                    NotCovered::Intersection(_) => {
-                                        return Err(NotCovered::Intersection(start.1.clone()));
-                                    }
-                                    _ => return Err(err),
-                                },
-                            }
+                        match self.covers_point_tol(&[mx, my], epsilon, max_relative, in_parallel) {
+                            Ok(ok) => covered = Some(ok),
+                            Err(err) => match err {
+                                NotCovered::Intersection(_) => {
+                                    return Err(NotCovered::Intersection(start.1));
+                                }
+                                _ => return Err(err),
+                            },
                         }
                     }
                 }
                 if let Some(ok) = covered {
                     return Ok(ok);
                 }
-                return Ok(Covered::Inside);
+                Ok(Covered::Inside)
             }
         }
     }
@@ -1982,20 +1973,17 @@ impl<'c> Context<'c, Contour> {
     */
     pub fn intersection_cut(&self, other: &Polysegment) -> Vec<Polysegment> {
         let mut lines = self.polysegment_context().intersection_cut(other);
-        if lines.len() > 1 {
-            match lines.pop() {
-                Some(mut last_polyline) => {
-                    let mut first_polyline =
-                        std::mem::replace(lines.first_mut().unwrap(), Polysegment::new());
+        if lines.len() > 1
+            && let Some(mut last_polyline) = lines.pop()
+        {
+            let mut first_polyline =
+                std::mem::replace(lines.first_mut().unwrap(), Polysegment::new());
 
-                    last_polyline.append(&mut first_polyline);
-                    lines[0] = last_polyline;
-                }
-                None => (),
-            }
+            last_polyline.append(&mut first_polyline);
+            lines[0] = last_polyline;
         }
 
-        return lines;
+        lines
     }
 }
 
@@ -2017,66 +2005,66 @@ crate::execution::impl_transformation!(Contour);
 
 impl ToBoundingBox for Contour {
     fn bounding_box(&self) -> BoundingBox {
-        return self.0.bounding_box();
+        self.0.bounding_box()
     }
 }
 
 impl From<&Contour> for CentroidData {
     fn from(value: &Contour) -> Self {
-        return (&value.0).into();
+        (&value.0).into()
     }
 }
 
 impl From<Polysegment> for Contour {
     fn from(mut polysegment: Polysegment) -> Self {
-        if let Some(first) = polysegment.vec_deque().front() {
-            if let Some(last) = polysegment.vec_deque().back() {
-                // If start and stop are identical, the line_segment_from_points
-                // returns None => the polysegment is already closed!
-                if let Ok(ls) = LineSegment::new(last.stop(), first.start()) {
-                    polysegment.push_back(ls.into());
-                }
+        if let Some(first) = polysegment.vec_deque().front()
+            && let Some(last) = polysegment.vec_deque().back()
+        {
+            // If start and stop are identical, the line_segment_from_points
+            // returns None => the polysegment is already closed!
+            if let Ok(ls) = LineSegment::new(last.stop(), first.start()) {
+                polysegment.push_back(ls.into());
             }
         }
         // This is necessary to make Contour::segments work.
         polysegment.make_contiguous();
-        return Contour(polysegment);
+        Contour(polysegment)
     }
 }
 
 impl From<Contour> for Polysegment {
     fn from(polygon: Contour) -> Self {
-        return polygon.0;
+        polygon.0
     }
 }
 
 impl From<BoundingBox> for Contour {
     fn from(bounding_box: BoundingBox) -> Self {
-        return Polysegment::from(bounding_box).into();
+        Polysegment::from(bounding_box).into()
     }
 }
 
 impl From<&BoundingBox> for Contour {
     fn from(bounding_box: &BoundingBox) -> Self {
-        return Polysegment::from(bounding_box).into();
+        Polysegment::from(bounding_box).into()
     }
 }
 
 impl From<Segment> for Contour {
     fn from(value: Segment) -> Self {
-        return Polysegment::from(value).into();
+        Polysegment::from(value).into()
     }
 }
 
 impl From<LineSegment> for Contour {
     fn from(value: LineSegment) -> Self {
-        return Polysegment::from(value).into();
+        Polysegment::from(value).into()
     }
 }
 
 impl From<ArcSegment> for Contour {
     fn from(value: ArcSegment) -> Self {
-        return Polysegment::from(value).into();
+        Polysegment::from(value).into()
     }
 }
 
@@ -2115,8 +2103,8 @@ impl ArrowHeadSize {
      */
     pub fn height(&self) -> f64 {
         match self {
-            ArrowHeadSize::Height(h) => return *h,
-            ArrowHeadSize::SideLength(len) => return 0.5 * 3.0f64.sqrt() * *len,
+            ArrowHeadSize::Height(h) => *h,
+            ArrowHeadSize::SideLength(len) => 0.5 * 3.0f64.sqrt() * *len,
         }
     }
 
@@ -2141,8 +2129,8 @@ impl ArrowHeadSize {
      */
     pub fn side_length(&self) -> f64 {
         match self {
-            ArrowHeadSize::Height(h) => return 2.0 / 3.0f64.sqrt() * *h,
-            ArrowHeadSize::SideLength(len) => return *len,
+            ArrowHeadSize::Height(h) => 2.0 / 3.0f64.sqrt() * *h,
+            ArrowHeadSize::SideLength(len) => *len,
         }
     }
 }

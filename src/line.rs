@@ -71,7 +71,7 @@ impl Line {
     literal struct construction syntax `Line { a, b, c }`.
      */
     pub fn new(a: f64, b: f64, c: f64) -> Self {
-        return Self { a, b, c };
+        Self { a, b, c }
     }
 
     /**
@@ -167,21 +167,20 @@ impl Line {
     ```
      */
     pub fn identical(&self, other: &Self) -> bool {
-        return self
-            .with_tolerance(DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
-            .identical(other);
+        self.with_tolerance(DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+            .identical(other)
     }
 }
 
 impl PartialEq for Line {
     fn eq(&self, other: &Self) -> bool {
-        return self.identical(other);
+        self.identical(other)
     }
 }
 
 impl From<crate::segment::LineSegment> for Line {
     fn from(l: crate::segment::LineSegment) -> Self {
-        return Line::from(&l);
+        Line::from(&l)
     }
 }
 
@@ -191,13 +190,13 @@ impl From<[[f64; 2]; 2]> for Line {
         let a = pt2[1] - pt1[1];
         let b = pt1[0] - pt2[0];
         let c = pt2[0] * pt1[1] - pt1[0] * pt2[1];
-        return Self { a, b, c };
+        Self { a, b, c }
     }
 }
 
 impl From<&crate::segment::LineSegment> for Line {
     fn from(l: &crate::segment::LineSegment) -> Self {
-        return [l.start(), l.stop()].into();
+        [l.start(), l.stop()].into()
     }
 }
 
@@ -206,29 +205,29 @@ impl ToBoundingBox for Line {
         if self.a == 0.0 {
             // Horizontal line
             let y = self.c / self.b;
-            return BoundingBox::new(f64::NEG_INFINITY, f64::INFINITY, y, y);
+            BoundingBox::new(f64::NEG_INFINITY, f64::INFINITY, y, y)
         } else if self.b == 0.0 {
             // Vertical line
             let x = self.c / self.a;
-            return BoundingBox::new(x, x, f64::NEG_INFINITY, f64::INFINITY);
+            BoundingBox::new(x, x, f64::NEG_INFINITY, f64::INFINITY)
         } else {
-            return BoundingBox::new(
+            BoundingBox::new(
                 f64::NEG_INFINITY,
                 f64::INFINITY,
                 f64::NEG_INFINITY,
                 f64::INFINITY,
-            );
+            )
         }
     }
 }
 
 fn det(a: f64, b: f64, c: f64, d: f64) -> f64 {
-    return a * d - b * c;
+    a * d - b * c
 }
 
 impl Transformation for Line {
     fn translate(&mut self, shift: [f64; 2]) {
-        self.c = self.c - (self.a * shift[0] + self.b * shift[1]);
+        self.c -= self.a * shift[0] + self.b * shift[1];
     }
 
     fn rotate(&mut self, center: [f64; 2], angle: f64) {
@@ -246,7 +245,7 @@ impl Transformation for Line {
         self.b /= factor;
     }
 
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
         let [x1, y1] = start;
         let [x2, y2] = stop;
 
@@ -363,20 +362,20 @@ impl<'c> Primitive for Context<'c, Line> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
+        geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 }
 
 impl PrimitiveWithTol for Line {
     fn covers_point_tol(&self, point: &[f64; 2], epsilon: f64, max_relative: f64) -> bool {
         // Solution from https://en.wikipedia.org/wiki/Distance_from_a_point_to_a_line
-        return relative_eq!(
+        relative_eq!(
             (self.a * point[0] + self.b * point[1] + self.c).abs()
                 / (self.a.powi(2) + self.b.powi(2)).sqrt(),
             0.0,
             epsilon = epsilon,
             max_relative = max_relative
-        );
+        )
     }
 
     fn covers_arc_segment_tol(
@@ -385,7 +384,7 @@ impl PrimitiveWithTol for Line {
         _epsilon: f64,
         _max_relative: f64,
     ) -> bool {
-        return false;
+        false
     }
 
     fn covers_line_segment_tol(
@@ -395,11 +394,11 @@ impl PrimitiveWithTol for Line {
         max_relative: f64,
     ) -> bool {
         let other = Self::from(line_segment);
-        return self.covers_line_tol(&other, epsilon, max_relative);
+        self.covers_line_tol(&other, epsilon, max_relative)
     }
 
     fn covers_line_tol(&self, line: &Line, epsilon: f64, max_relative: f64) -> bool {
-        return self.with_tolerance(epsilon, max_relative).identical(line);
+        self.with_tolerance(epsilon, max_relative).identical(line)
     }
 
     fn intersections_line_tol(
@@ -409,7 +408,7 @@ impl PrimitiveWithTol for Line {
         max_relative: f64,
     ) -> PrimitiveIntersections {
         fn det(a: f64, b: f64, c: f64, d: f64) -> f64 {
-            return a * d - b * c;
+            a * d - b * c
         }
 
         /*
@@ -418,11 +417,11 @@ impl PrimitiveWithTol for Line {
         */
         let zn = det(self.a, self.b, line.a, line.b);
         if approxim::relative_eq!(zn, 0.0, epsilon = epsilon, max_relative = max_relative) {
-            return PrimitiveIntersections::Zero;
+            PrimitiveIntersections::Zero
         } else {
             let x = -det(self.c, self.b, line.c, line.b) / zn;
             let y = -det(self.a, self.c, line.a, line.c) / zn;
-            return PrimitiveIntersections::One([x, y]);
+            PrimitiveIntersections::One([x, y])
         }
     }
 
@@ -436,7 +435,7 @@ impl PrimitiveWithTol for Line {
         match self.intersections_line_tol(&other_line, epsilon, max_relative) {
             PrimitiveIntersections::Zero => PrimitiveIntersections::Zero,
             PrimitiveIntersections::One(pt) => {
-                return line_segment.intersections_point_tol(&pt, epsilon, max_relative);
+                line_segment.intersections_point_tol(&pt, epsilon, max_relative)
             }
             PrimitiveIntersections::Two(_) => {
                 unreachable!("line-line can have either zero or one intersection")
@@ -474,12 +473,12 @@ impl<'c> Context<'c, Line> {
      */
     pub fn parallel(&self, other: &Line) -> bool {
         let zn = det(self.inner.a, self.inner.b, other.a, other.b);
-        return relative_eq!(
+        relative_eq!(
             zn,
             0.0,
             epsilon = self.epsilon,
             max_relative = self.max_relative
-        );
+        )
     }
 
     /**
@@ -500,7 +499,7 @@ impl<'c> Context<'c, Line> {
     ```
      */
     pub fn identical(&self, other: &Line) -> bool {
-        return relative_eq!(
+        relative_eq!(
             det(self.inner.a, self.inner.b, other.a, other.b),
             0.0,
             epsilon = self.epsilon,
@@ -515,6 +514,6 @@ impl<'c> Context<'c, Line> {
             0.0,
             epsilon = self.epsilon,
             max_relative = self.max_relative
-        );
+        )
     }
 }

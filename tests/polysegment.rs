@@ -13,23 +13,20 @@ fn test_from_bounding_box() {
 
 #[test]
 fn test_from_iter() {
-    let mut polysegment = Polysegment::from_iter(
-        [
-            ArcSegment::fillet([-1.5, 2.0], [-1.0, 0.0], [1.0, 0.0], 0.1)
-                .unwrap()
-                .into(),
-            ArcSegment::fillet([-1.0, 0.0], [1.0, 0.0], [1.5, 2.0], 0.1)
-                .unwrap()
-                .into(),
-            ArcSegment::fillet([1.0, 0.0], [1.5, 2.0], [-1.5, 2.0], 0.2)
-                .unwrap()
-                .into(),
-            ArcSegment::fillet([1.5, 2.0], [-1.5, 2.0], [-1.0, 0.0], 0.2)
-                .unwrap()
-                .into(),
-        ]
-        .into_iter(),
-    );
+    let mut polysegment = Polysegment::from_iter([
+        ArcSegment::fillet([-1.5, 2.0], [-1.0, 0.0], [1.0, 0.0], 0.1)
+            .unwrap()
+            .into(),
+        ArcSegment::fillet([-1.0, 0.0], [1.0, 0.0], [1.5, 2.0], 0.1)
+            .unwrap()
+            .into(),
+        ArcSegment::fillet([1.0, 0.0], [1.5, 2.0], [-1.5, 2.0], 0.2)
+            .unwrap()
+            .into(),
+        ArcSegment::fillet([1.5, 2.0], [-1.5, 2.0], [-1.0, 0.0], 0.2)
+            .unwrap()
+            .into(),
+    ]);
     assert_eq!(polysegment.len(), 7);
 
     polysegment.close();
@@ -535,23 +532,20 @@ fn test_intersection_cut_fillets() {
         }
     }
 
-    let polysegment = Polysegment::from_iter(
-        [
-            ArcSegment::fillet([-1.5, 2.0], [-1.0, 0.0], [1.0, 0.0], 0.1)
-                .unwrap()
-                .into(),
-            ArcSegment::fillet([-1.0, 0.0], [1.0, 0.0], [1.5, 2.0], 0.1)
-                .unwrap()
-                .into(),
-            ArcSegment::fillet([1.0, 0.0], [1.5, 2.0], [-1.5, 2.0], 0.2)
-                .unwrap()
-                .into(),
-            ArcSegment::fillet([1.5, 2.0], [-1.5, 2.0], [-1.0, 0.0], 0.2)
-                .unwrap()
-                .into(),
-        ]
-        .into_iter(),
-    );
+    let polysegment = Polysegment::from_iter([
+        ArcSegment::fillet([-1.5, 2.0], [-1.0, 0.0], [1.0, 0.0], 0.1)
+            .unwrap()
+            .into(),
+        ArcSegment::fillet([-1.0, 0.0], [1.0, 0.0], [1.5, 2.0], 0.1)
+            .unwrap()
+            .into(),
+        ArcSegment::fillet([1.0, 0.0], [1.5, 2.0], [-1.5, 2.0], 0.2)
+            .unwrap()
+            .into(),
+        ArcSegment::fillet([1.5, 2.0], [-1.5, 2.0], [-1.0, 0.0], 0.2)
+            .unwrap()
+            .into(),
+    ]);
 
     cut_by_height(&polysegment, 1e-3);
     cut_by_height(&polysegment, 0.5e-3);

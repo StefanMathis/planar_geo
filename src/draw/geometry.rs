@@ -15,13 +15,13 @@ To refine the [`Style`] of a type, the following helper structs and enum are
 provided by this module:
 - [`Style`]: Defines the visual appearance of a type.
 - [`LineStyle`]: Defines the stroking pattern for a line, e.g. solid, dashed or
-dotted. This enum is used as a field of [`Style`].
+  dotted. This enum is used as a field of [`Style`].
 - [`Text`]: Defines a text which is placed relative to the geometric type. This
-struct is an optional field of [`Style`], but can also be used to display a
-"standalone" text via its [`draw`](Text::draw) method (in that case, the text is
-placed relative to the origin of the [`Context`](cairo::Context)).
+  struct is an optional field of [`Style`], but can also be used to display a
+  "standalone" text via its [`draw`](Text::draw) method (in that case, the text is
+  placed relative to the origin of the [`Context`](cairo::Context)).
 - [`Anchor`]: Defines the orientation of a [`Text`] next to its geometric type
-(e.g. at the center of the geometric object).
+  (e.g. at the center of the geometric object).
 */
 
 use bounding_box::BoundingBox;
@@ -83,7 +83,7 @@ impl ArcSegment {
             };
             txt.draw_with_bounding_box::<true>(context, &bb)?;
         }
-        return Ok(());
+        Ok(())
     }
 }
 
@@ -109,7 +109,7 @@ impl LineSegment {
             };
             txt.draw_with_bounding_box::<true>(context, &bb)?;
         }
-        return Ok(());
+        Ok(())
     }
 }
 
@@ -181,7 +181,7 @@ pub fn grid(
         y += spacing;
     }
 
-    return Ok(());
+    Ok(())
 }
 
 /// Draws a 2d-coordinate system (two perpendicular arrows aligned to the x- and
@@ -247,7 +247,7 @@ pub fn coordinate_system(
     context.fill_preserve()?;
     stroke_line(style, context)?;
 
-    return Ok(());
+    Ok(())
 }
 
 fn stroke_line(style: &Style, context: &cairo::Context) -> Result<(), cairo::Error> {
@@ -280,7 +280,7 @@ fn stroke_line(style: &Style, context: &cairo::Context) -> Result<(), cairo::Err
         context.restore()?;
     }
 
-    return Ok(());
+    Ok(())
 }
 
 impl Polysegment {
@@ -290,7 +290,7 @@ impl Polysegment {
     See the [module level documentation](crate::draw::geometry) for more.
      */
     pub fn draw(&self, style: &Style, context: &cairo::Context) -> Result<(), cairo::Error> {
-        return self.draw_stroking::<false, false>(style, context);
+        self.draw_stroking::<false, false>(style, context)
     }
 
     fn draw_stroking<const CLOSE: bool, const FILL: bool>(
@@ -298,7 +298,7 @@ impl Polysegment {
         style: &Style,
         context: &cairo::Context,
     ) -> Result<(), cairo::Error> {
-        self.draw_without_stroking::<CLOSE, FILL>(&style, context)?;
+        self.draw_without_stroking::<CLOSE, FILL>(style, context)?;
         if let LineStyle::None = style.line_style {
             // Do nothing
         } else {
@@ -325,7 +325,7 @@ impl Polysegment {
             };
             txt.draw_with_bounding_box::<true>(context, &bb)?;
         }
-        return Ok(());
+        Ok(())
     }
 
     fn draw_without_stroking<const CLOSE: bool, const FILL: bool>(
@@ -385,7 +385,7 @@ impl Polysegment {
                 }
             }
         }
-        return Ok(());
+        Ok(())
     }
 }
 
@@ -396,9 +396,8 @@ impl Contour {
     See the [module level documentation](crate::draw::geometry) for more.
      */
     pub fn draw(&self, style: &Style, context: &cairo::Context) -> Result<(), cairo::Error> {
-        return self
-            .polysegment()
-            .draw_stroking::<true, true>(style, context);
+        self.polysegment()
+            .draw_stroking::<true, true>(style, context)
     }
 }
 
@@ -409,11 +408,7 @@ impl Shape {
     See the [module level documentation](crate::draw::geometry) for more.
      */
     pub fn draw(&self, style: &Style, context: &cairo::Context) -> Result<(), cairo::Error> {
-        let draw_contour = if let LineStyle::None = style.line_style {
-            false
-        } else {
-            true
-        };
+        let draw_contour = !matches!(style.line_style, LineStyle::None);
         let fill_contour = style.background_color.a != 0.0;
 
         // Skip the entire evaluation in case no border and no background color has been
@@ -463,7 +458,7 @@ impl Shape {
             };
             txt.draw_with_bounding_box::<true>(context, &bb)?;
         }
-        return Ok(());
+        Ok(())
     }
 }
 
@@ -497,7 +492,7 @@ impl Color {
     Creates a new instance of [`Color`] from its components.
      */
     pub fn new(r: f32, g: f32, b: f32, a: f32) -> Self {
-        return Self { r, g, b, a };
+        Self { r, g, b, a }
     }
 
     /**
@@ -562,7 +557,7 @@ impl Style {
         line_join: cairo::LineJoin,
         text: Option<Box<Text>>,
     ) -> Self {
-        return Style {
+        Style {
             line_color,
             background_color,
             line_width,
@@ -570,7 +565,7 @@ impl Style {
             line_cap,
             line_join,
             text,
-        };
+        }
     }
 }
 
@@ -578,7 +573,7 @@ impl Default for Style {
     fn default() -> Self {
         let black = Color::new(0.0, 0.0, 0.0, 1.0);
         let white = Color::new(1.0, 1.0, 1.0, 1.0);
-        return Style {
+        Style {
             line_color: black,
             background_color: white,
             line_width: 0.5,
@@ -586,7 +581,7 @@ impl Default for Style {
             line_cap: cairo::LineCap::Round,
             line_join: cairo::LineJoin::Miter,
             text: None,
-        };
+        }
     }
 }
 
@@ -701,10 +696,10 @@ impl LineStyle {
     parts are equal), see [`LineStyle`] docstring.
      */
     pub fn default_dashed() -> Self {
-        return LineStyle::Dashed {
+        LineStyle::Dashed {
             pattern: vec![4.0, 4.0],
             offset: 0.0,
-        };
+        }
     }
 }
 
@@ -885,7 +880,7 @@ impl Text {
         font_size: f64,
         angle: f64,
     ) -> Self {
-        return Text {
+        Text {
             text,
             anchor,
             fixed_anchor_offset,
@@ -893,7 +888,7 @@ impl Text {
             color,
             font_size,
             angle,
-        };
+        }
     }
 
     /**
@@ -909,7 +904,7 @@ impl Text {
         // results in the text being placed around the point as defined by
         // the anchor.
         let bb = BoundingBox::new(0.0, 0.0, 0.0, 0.0);
-        return self.draw_with_bounding_box::<false>(context, &bb);
+        self.draw_with_bounding_box::<false>(context, &bb)
     }
 
     /**
@@ -1043,7 +1038,7 @@ impl Text {
             context.show_text(&self.text)?;
             context.restore()?;
         }
-        return Ok(());
+        Ok(())
     }
 }
 

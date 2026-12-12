@@ -4,7 +4,7 @@ use std::f64::consts::PI;
 use std::path::PathBuf;
 
 fn file_path(filename: &str) -> PathBuf {
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/{filename}.svg"));
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("docs/img/{filename}.svg"))
 }
 
 fn main() {
@@ -33,12 +33,16 @@ fn main() {
 
     let view = Viewport::from_bounding_box(&bb, SideLength::Long(600));
 
-    let mut style_arc = Style::default();
-    style_arc.line_width = 2.0;
+    let style_arc = Style {
+        line_width: 2.0,
+        ..Default::default()
+    };
 
-    let mut style_poly = Style::default();
-    style_poly.line_width = 1.0;
-    style_poly.line_style = LineStyle::default_dashed();
+    let mut style_poly = Style {
+        line_width: 1.0,
+        line_style: LineStyle::default_dashed(),
+        ..Default::default()
+    };
 
     let fp = file_path("polygonized_arc");
     view.write_to_file(&fp, move |cr| {
@@ -71,7 +75,7 @@ fn main() {
         };
         poly_three_seg.draw(&style_poly, cr)?;
 
-        return Ok(());
+        Ok(())
     })
     .expect("image creation failed");
 }

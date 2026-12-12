@@ -106,7 +106,7 @@ When the `serde` feature is enabled, a polysegment can be serialized and
 deserialized using the [`serde`] crate. It uses the same serialized
 representation as a [`VecDeque`].
  */
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Polysegment(pub(crate) VecDeque<Segment>);
 
@@ -123,7 +123,7 @@ impl Polysegment {
     ```
      */
     pub fn new() -> Self {
-        return Self(VecDeque::new());
+        Self(VecDeque::new())
     }
 
     /**
@@ -139,7 +139,7 @@ impl Polysegment {
     ```
      */
     pub fn with_capacity(capacity: usize) -> Self {
-        return Self(VecDeque::with_capacity(capacity));
+        Self(VecDeque::with_capacity(capacity))
     }
 
     /**
@@ -165,20 +165,17 @@ impl Polysegment {
         for window in points.windows(2) {
             let start = window[0];
             let stop = window[1];
-            match segments.back() {
-                Some(last_segment) => {
-                    if last_segment.stop() == stop {
-                        continue;
-                    }
-                }
-                None => (),
+            if let Some(last_segment) = segments.back()
+                && last_segment.stop() == stop
+            {
+                continue;
             }
 
             if let Ok(ls) = LineSegment::new(start, stop) {
                 segments.push_back(ls.into());
             }
         }
-        return Self(segments);
+        Self(segments)
     }
 
     /// Returns a [`Polysegment`] representing the polyline formed by the given
@@ -297,7 +294,7 @@ impl Polysegment {
     /// assert_eq!(segments.len(), 6);
     /// ```
     pub fn from_fillet_chain(points: &[[f64; 2]], radii: &[f64]) -> Self {
-        return Self::from_iter(Segment::fillet_chain(points, radii));
+        Self::from_iter(Segment::fillet_chain(points, radii))
     }
 
     /**
@@ -319,13 +316,12 @@ impl Polysegment {
     assert_eq!(polysegment.len(), 3);
     ```
      */
-    pub fn close(&mut self) -> () {
-        if let Some(start) = self.0.front() {
-            if let Some(stop) = self.0.back() {
-                if let Ok(ls) = LineSegment::new(stop.stop(), start.start()) {
-                    self.0.push_back(ls.into())
-                }
-            }
+    pub fn close(&mut self) {
+        if let Some(start) = self.0.front()
+            && let Some(stop) = self.0.back()
+            && let Ok(ls) = LineSegment::new(stop.stop(), start.start())
+        {
+            self.0.push_back(ls.into())
         }
     }
 
@@ -336,7 +332,7 @@ impl Polysegment {
     e.g. its iterators, accessor methods etc.
      */
     pub fn vec_deque(&self) -> &VecDeque<Segment> {
-        return &self.0;
+        &self.0
     }
 
     /**
@@ -344,7 +340,7 @@ impl Polysegment {
     docstring for more.
      */
     pub fn as_slices(&self) -> (&[Segment], &[Segment]) {
-        return self.0.as_slices();
+        self.0.as_slices()
     }
 
     /**
@@ -352,7 +348,7 @@ impl Polysegment {
     its docstring for more.
      */
     pub fn make_contiguous(&mut self) -> &[Segment] {
-        return self.0.make_contiguous();
+        self.0.make_contiguous()
     }
 
     /**
@@ -385,10 +381,10 @@ impl Polysegment {
     ```
      */
     pub fn push_back(&mut self, segment: Segment) {
-        if let Some(stop) = self.back().map(Segment::stop) {
-            if let Ok(ls) = LineSegment::new(stop, segment.start()) {
-                self.0.push_back(ls.into());
-            }
+        if let Some(stop) = self.back().map(Segment::stop)
+            && let Ok(ls) = LineSegment::new(stop, segment.start())
+        {
+            self.0.push_back(ls.into());
         }
         self.0.push_back(segment);
     }
@@ -424,10 +420,10 @@ impl Polysegment {
      */
     pub fn push_front(&mut self, segment: Segment) {
         let opt_start = self.front().map(Segment::start);
-        if let Some(start) = opt_start {
-            if let Ok(ls) = LineSegment::new(segment.stop(), start) {
-                self.0.push_front(ls.into());
-            }
+        if let Some(start) = opt_start
+            && let Ok(ls) = LineSegment::new(segment.stop(), start)
+        {
+            self.0.push_front(ls.into());
         }
         self.0.push_front(segment);
     }
@@ -452,7 +448,7 @@ impl Polysegment {
     assert_eq!(polysegment.pop_back(), None);
      */
     pub fn pop_back(&mut self) -> Option<Segment> {
-        return self.0.pop_back();
+        self.0.pop_back()
     }
 
     /**
@@ -475,7 +471,7 @@ impl Polysegment {
     assert_eq!(polysegment.pop_front(), None);
      */
     pub fn pop_front(&mut self) -> Option<Segment> {
-        return self.0.pop_front();
+        self.0.pop_front()
     }
 
     /**
@@ -493,7 +489,7 @@ impl Polysegment {
     ```
      */
     pub fn back(&self) -> Option<&Segment> {
-        return self.0.back();
+        self.0.back()
     }
 
     /**
@@ -510,7 +506,7 @@ impl Polysegment {
     assert_eq!(polysegment.front(), Some(&ls));
      */
     pub fn front(&self) -> Option<&Segment> {
-        return self.0.front();
+        self.0.front()
     }
 
     /**
@@ -542,10 +538,10 @@ impl Polysegment {
      */
     pub fn extend_back(&mut self, point: [f64; 2]) {
         let endpoint = self.back().map(|s| s.stop());
-        if let Some(endpoint) = endpoint {
-            if let Ok(ls) = LineSegment::new(endpoint, point) {
-                self.push_back(ls.into());
-            }
+        if let Some(endpoint) = endpoint
+            && let Ok(ls) = LineSegment::new(endpoint, point)
+        {
+            self.push_back(ls.into());
         }
     }
 
@@ -578,10 +574,10 @@ impl Polysegment {
      */
     pub fn extend_front(&mut self, point: [f64; 2]) {
         let endpoint = self.front().map(|s| s.start());
-        if let Some(endpoint) = endpoint {
-            if let Ok(ls) = LineSegment::new(point, endpoint) {
-                self.push_front(ls.into());
-            }
+        if let Some(endpoint) = endpoint
+            && let Ok(ls) = LineSegment::new(point, endpoint)
+        {
+            self.push_front(ls.into());
         }
     }
 
@@ -601,7 +597,7 @@ impl Polysegment {
     ```
      */
     pub fn is_empty(&self) -> bool {
-        return self.0.is_empty();
+        self.0.is_empty()
     }
 
     /**
@@ -620,7 +616,7 @@ impl Polysegment {
     ```
      */
     pub fn get(&self, index: usize) -> Option<&Segment> {
-        return self.0.get(index);
+        self.0.get(index)
     }
 
     /**
@@ -636,7 +632,7 @@ impl Polysegment {
     ```
      */
     pub fn len(&self) -> usize {
-        return self.0.len();
+        self.0.len()
     }
 
     /**
@@ -655,7 +651,7 @@ impl Polysegment {
     ```
      */
     pub fn segments(&self) -> std::collections::vec_deque::Iter<'_, Segment> {
-        return self.0.iter();
+        self.0.iter()
     }
 
     /**
@@ -674,7 +670,7 @@ impl Polysegment {
      */
     #[cfg(feature = "rayon")]
     pub fn segments_par(&self) -> rayon::collections::vec_deque::Iter<'_, Segment> {
-        return self.0.par_iter();
+        self.0.par_iter()
     }
 
     /**
@@ -708,7 +704,7 @@ impl Polysegment {
     assert_eq!(polysegment1.len(), 5);
     ```
      */
-    pub fn append(&mut self, other: &mut Polysegment) -> () {
+    pub fn append(&mut self, other: &mut Polysegment) {
         if let Some(s) = other.0.front() {
             let start = s.start();
             if let Some(s) = self.0.back() {
@@ -741,7 +737,7 @@ impl Polysegment {
     ```
      */
     pub fn points(&self) -> PointIterator<'_> {
-        return PointIterator::new(self, false, Polygonizer::default());
+        PointIterator::new(self, false, Polygonizer::default())
     }
 
     /**
@@ -751,7 +747,7 @@ impl Polysegment {
     within [`Polygonizer`]. See the docstring of the latter fore more.
      */
     pub fn polygonize(&self, polygonizer: Polygonizer) -> PointIterator<'_> {
-        return PointIterator::new(self, false, polygonizer);
+        PointIterator::new(self, false, polygonizer)
     }
 
     /**
@@ -929,7 +925,7 @@ impl Polysegment {
     assert_eq!(polysegment.back().unwrap().stop(), [0.0, 0.0]);
     ```
      */
-    pub fn reverse(&mut self) -> () {
+    pub fn reverse(&mut self) {
         self.make_contiguous();
 
         // After making the deque contiguous, the second slice is empty
@@ -974,7 +970,7 @@ impl Polysegment {
     approxim::assert_abs_diff_eq!(points[5], [1.0, 2.0], epsilon = 1e-10);
     ```
     */
-    pub fn rotational_pattern(&mut self, center: [f64; 2], angle: f64, repetitions: usize) -> () {
+    pub fn rotational_pattern(&mut self, center: [f64; 2], angle: f64, repetitions: usize) {
         let num_segments = self.num_segments();
         for rep in 0..repetitions {
             for seg_idx in 0..num_segments {
@@ -1021,7 +1017,7 @@ impl Polysegment {
     approxim::assert_abs_diff_eq!(points[5], [3.0, 2.0], epsilon = 1e-10);
     ```
     */
-    pub fn translational_pattern(&mut self, shift: [f64; 2], repetitions: usize) -> () {
+    pub fn translational_pattern(&mut self, shift: [f64; 2], repetitions: usize) {
         let num_segments = self.num_segments();
         for rep in 0..repetitions {
             let f = rep as f64 + 1.0; // f for "factor"
@@ -1047,13 +1043,13 @@ impl Polysegment {
     "repairs" a small gap between a segment "A" and its successor "B" in one of
     the following ways:
     - If "A" is a [`LineSegment`], it gets replaced by a new [`LineSegment`]
-    where the start point is that of "A", but the stop point is that of "B".
+      where the start point is that of "A", but the stop point is that of "B".
     - If "A" is an [`ArcSegment`] and "B" is a [`LineSegment`], "B" gets
-    replaced by a new [`LineSegment`] where the start point is the stop point of
-    "A" and the stop point is that of "B".
+      replaced by a new [`LineSegment`] where the start point is the stop point of
+      "A" and the stop point is that of "B".
     - If both "A" and "B" are [`ArcSegment`]s, an intermediate "glue" segment
-    gets inserted whose start point is the stop point of "A" and whose end point
-    is the start point of "B".
+      gets inserted whose start point is the stop point of "A" and whose end point
+      is the start point of "B".
 
     This method gets called at the end of every [`Transformation`] method.
      */
@@ -1094,7 +1090,7 @@ impl Polysegment {
                         // self[idx] was likely a glue segment from an earlier
                         // transformation. Since it degenerated with the new
                         // stop point, it can just be deleted entirely.
-                        offset = offset.checked_sub(1).unwrap_or(0);
+                        offset = offset.saturating_sub(1);
                         self.0.remove(idx);
                     }
                 }
@@ -1104,7 +1100,7 @@ impl Polysegment {
                             self.0[idx + 1] = s.into();
                         } else {
                             // See comment in the else above
-                            offset = offset.checked_sub(1).unwrap_or(0);
+                            offset = offset.saturating_sub(1);
                             self.0.remove(idx + 1);
                         }
                     }
@@ -1152,7 +1148,7 @@ impl FromIterator<Segment> for Polysegment {
         for segment in iter {
             polysegment.push_back(segment);
         }
-        return polysegment;
+        polysegment
     }
 }
 
@@ -1173,32 +1169,28 @@ impl WithContext for Polysegment {}
 
 impl Composite for Polysegment {
     fn segment(&self, key: SegmentKey) -> Option<&crate::segment::Segment> {
-        return self.get(key.segment_idx);
+        self.get(key.segment_idx)
     }
 
     fn num_segments(&self) -> usize {
-        return self.len();
+        self.len()
     }
 
     fn centroid(&self) -> [f64; 2] {
-        return crate::CentroidData::from(self).into();
+        crate::CentroidData::from(self).into()
     }
 
-    fn iter<'a>(&'a self) -> impl Iterator<Item = (SegmentKey, &'a crate::segment::Segment)> {
-        return self
-            .segments()
+    fn iter(&self) -> impl Iterator<Item = (SegmentKey, &crate::segment::Segment)> {
+        self.segments()
             .enumerate()
-            .map(|(i, s)| (SegmentKey::from_segment_idx(i), s));
+            .map(|(i, s)| (SegmentKey::from_segment_idx(i), s))
     }
 
     #[cfg(feature = "rayon")]
-    fn par_iter<'a>(
-        &'a self,
-    ) -> impl ParallelIterator<Item = (SegmentKey, &'a crate::segment::Segment)> {
-        return self
-            .segments_par()
+    fn par_iter(&self) -> impl ParallelIterator<Item = (SegmentKey, &crate::segment::Segment)> {
+        self.segments_par()
             .enumerate()
-            .map(|(i, s)| (SegmentKey::from_segment_idx(i), s));
+            .map(|(i, s)| (SegmentKey::from_segment_idx(i), s))
     }
 
     fn contains<'a, T: Into<GeometryRef<'a>>>(&self, other: T) -> Result<Contained, NotContained> {
@@ -1336,12 +1328,12 @@ impl<'c> Composite for Context<'c, Polysegment> {
         self.inner.segment(key)
     }
 
-    fn iter<'a>(&'a self) -> impl Iterator<Item = (SegmentKey, &'a Segment)> {
+    fn iter(&self) -> impl Iterator<Item = (SegmentKey, &Segment)> {
         self.inner.iter()
     }
 
     #[cfg(feature = "rayon")]
-    fn par_iter<'a>(&'a self) -> impl ParallelIterator<Item = (SegmentKey, &'a Segment)> {
+    fn par_iter(&self) -> impl ParallelIterator<Item = (SegmentKey, &Segment)> {
         self.inner.par_iter()
     }
 
@@ -1513,7 +1505,7 @@ impl CompositeWithTol for Polysegment {
         _: f64,
         _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        return Err(NotContained::NoSurfaceArea);
+        Err(NotContained::NoSurfaceArea)
     }
 
     fn contains_segment_tol<'a, T: Into<SegmentRef<'a>>>(
@@ -1523,7 +1515,7 @@ impl CompositeWithTol for Polysegment {
         _: f64,
         _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        return Err(NotContained::NoSurfaceArea);
+        Err(NotContained::NoSurfaceArea)
     }
 
     fn contains_polysegment_tol(
@@ -1533,7 +1525,7 @@ impl CompositeWithTol for Polysegment {
         _: f64,
         _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        return Err(NotContained::NoSurfaceArea);
+        Err(NotContained::NoSurfaceArea)
     }
 
     fn contains_contour_tol(
@@ -1543,7 +1535,7 @@ impl CompositeWithTol for Polysegment {
         _: f64,
         _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        return Err(NotContained::NoSurfaceArea);
+        Err(NotContained::NoSurfaceArea)
     }
 
     fn contains_shape_tol(
@@ -1553,7 +1545,7 @@ impl CompositeWithTol for Polysegment {
         _: f64,
         _in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        return Err(NotContained::NoSurfaceArea);
+        Err(NotContained::NoSurfaceArea)
     }
 
     fn contains_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1642,7 +1634,7 @@ impl CompositeWithTol for Polysegment {
         _max_relative: f64,
         _in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
-        return Err(NoOverlap::NoSurfaceArea);
+        Err(NoOverlap::NoSurfaceArea)
     }
 
     fn contains_any_contour_tol(
@@ -1652,7 +1644,7 @@ impl CompositeWithTol for Polysegment {
         _max_relative: f64,
         _in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
-        return Err(NoOverlap::NoSurfaceArea);
+        Err(NoOverlap::NoSurfaceArea)
     }
 
     fn contains_any_shape_tol(
@@ -1662,7 +1654,7 @@ impl CompositeWithTol for Polysegment {
         _max_relative: f64,
         _in_parallel: bool,
     ) -> Result<Overlap, NoOverlap> {
-        return Err(NoOverlap::NoSurfaceArea);
+        Err(NoOverlap::NoSurfaceArea)
     }
 
     fn covers_point_tol(
@@ -1689,7 +1681,7 @@ impl CompositeWithTol for Polysegment {
         _in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
         let segment: SegmentRef = segment.into();
-        return covers_segment(self.0.iter(), segment, epsilon, max_relative);
+        covers_segment(self.0.iter(), segment, epsilon, max_relative)
     }
 
     fn covers_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1738,7 +1730,7 @@ impl CompositeWithTol for Polysegment {
         // Naive implementation: Loop over all segments of segments_self. Check each
         // segment of self for an intersection with all segments of
         // segments_other.
-        return other
+        other
             .vec_deque()
             .iter()
             .enumerate()
@@ -1758,7 +1750,7 @@ impl CompositeWithTol for Polysegment {
                 } else {
                     true
                 }
-            });
+            })
     }
 
     #[cfg(feature = "rayon")]
@@ -1774,7 +1766,7 @@ impl CompositeWithTol for Polysegment {
         // segment of self for an intersection with all segments of
         // segments_other. The outer iteration is done in parallel,
         // therefore the intersections are out of order.
-        return other
+        other
             .vec_deque()
             .par_iter()
             .enumerate()
@@ -1794,7 +1786,7 @@ impl CompositeWithTol for Polysegment {
                 } else {
                     true
                 }
-            });
+            })
     }
 
     fn intersections_shape_tol<'a>(
@@ -1847,9 +1839,9 @@ impl<'c> Context<'c, Polysegment> {
                 match segment {
                     Segment::LineSegment(_) => {
                         if let Ok(ls) = LineSegment::new(start, stop) {
-                            return Some(ls.into());
+                            Some(ls.into())
                         } else {
-                            return None;
+                            None
                         }
                     }
                     Segment::ArcSegment(a) => {
@@ -1863,7 +1855,7 @@ impl<'c> Context<'c, Polysegment> {
                         {
                             return None;
                         }
-                        return ArcSegment::from_start_stop_center_radius(
+                        ArcSegment::from_start_stop_center_radius(
                             start,
                             stop,
                             center,
@@ -1871,11 +1863,11 @@ impl<'c> Context<'c, Polysegment> {
                             a.is_positive(),
                         )
                         .map(From::from)
-                        .ok();
+                        .ok()
                     }
-                };
+                }
             } else {
-                return None;
+                None
             }
         }
 
@@ -1907,11 +1899,7 @@ impl<'c> Context<'c, Polysegment> {
                     self.epsilon,
                     self.max_relative,
                 );
-                intersections.extend(
-                    intersections_segment_other
-                        .into_iter()
-                        .map::<[f64; 2], _>(From::from),
-                );
+                intersections.extend(intersections_segment_other);
             }
 
             if intersections.is_empty() {
@@ -1946,7 +1934,7 @@ impl<'c> Context<'c, Polysegment> {
                         let stop = *intersection;
 
                         if let Some(segment) = create_cut_segment(
-                            &segment_self,
+                            segment_self,
                             start,
                             stop,
                             center,
@@ -1984,7 +1972,7 @@ impl<'c> Context<'c, Polysegment> {
 
                         // Found some intersections => finish the current line and create a new one
                         if let Some(segment) = create_cut_segment(
-                            &segment_self,
+                            segment_self,
                             start,
                             stop,
                             center,
@@ -1997,17 +1985,17 @@ impl<'c> Context<'c, Polysegment> {
                 }
 
                 // Populate the "tail end" (the last cut)
-                if let Some(start) = intersections.last() {
-                    if let Some(segment) = create_cut_segment(
-                        &segment_self,
-                        start.clone(),
+                if let Some(start) = intersections.last()
+                    && let Some(segment) = create_cut_segment(
+                        segment_self,
+                        *start,
                         segment_self.stop(),
                         center,
                         self.epsilon,
                         self.max_relative,
-                    ) {
-                        segments_of_current_line.push(segment);
-                    }
+                    )
+                {
+                    segments_of_current_line.push(segment);
                 }
             };
         }
@@ -2019,7 +2007,7 @@ impl<'c> Context<'c, Polysegment> {
         }
         lines.push(polysegment);
 
-        return lines;
+        lines
     }
 }
 
@@ -2035,19 +2023,19 @@ impl From<Segment> for Polysegment {
     fn from(value: Segment) -> Self {
         let mut polysegment = Polysegment::new();
         polysegment.push_back(value);
-        return polysegment;
+        polysegment
     }
 }
 
 impl From<LineSegment> for Polysegment {
     fn from(value: LineSegment) -> Self {
-        return Polysegment::from(Segment::LineSegment(value));
+        Polysegment::from(Segment::LineSegment(value))
     }
 }
 
 impl From<ArcSegment> for Polysegment {
     fn from(value: ArcSegment) -> Self {
-        return Polysegment::from(Segment::ArcSegment(value));
+        Polysegment::from(Segment::ArcSegment(value))
     }
 }
 
@@ -2070,31 +2058,31 @@ impl IntoIterator for Polysegment {
     type IntoIter = std::collections::vec_deque::IntoIter<Segment>;
 
     fn into_iter(self) -> Self::IntoIter {
-        return self.0.into_iter();
+        self.0.into_iter()
     }
 }
 
 impl From<Polysegment> for VecDeque<Segment> {
     fn from(line: Polysegment) -> Self {
-        return line.0;
+        line.0
     }
 }
 
 impl From<BoundingBox> for Polysegment {
     fn from(bounding_box: BoundingBox) -> Self {
-        return Self::from(&bounding_box);
+        Self::from(&bounding_box)
     }
 }
 
 impl From<&BoundingBox> for Polysegment {
     fn from(bounding_box: &BoundingBox) -> Self {
-        return Polysegment::from_points(&[
+        Polysegment::from_points(&[
             [bounding_box.xmin(), bounding_box.ymin()],
             [bounding_box.xmax(), bounding_box.ymin()],
             [bounding_box.xmax(), bounding_box.ymax()],
             [bounding_box.xmin(), bounding_box.ymax()],
             [bounding_box.xmin(), bounding_box.ymin()],
-        ]);
+        ])
     }
 }
 
@@ -2130,7 +2118,7 @@ assert_eq!(
 );
 ```
  */
-pub fn area_signed<'a, I>(mut points: I) -> f64
+pub fn area_signed<I>(mut points: I) -> f64
 where
     I: Iterator<Item = [f64; 2]>,
 {
@@ -2139,7 +2127,7 @@ where
         Some(vertex) => vertex,
         None => return 0.0,
     };
-    let mut previous_vertex = first_vertex.clone();
+    let mut previous_vertex = first_vertex;
 
     let mut area = 0.0;
 
@@ -2147,10 +2135,10 @@ where
     // self_intersections the last iterator element
     for current_vertex in points.chain(std::iter::once(first_vertex)) {
         area += (previous_vertex[1] + current_vertex[1]) * (previous_vertex[0] - current_vertex[0]);
-        previous_vertex = current_vertex.clone();
+        previous_vertex = current_vertex;
     }
 
-    return 0.5 * area; // Correction factor of 0.5 comes from the area formel of a triangle.
+    0.5 * area // Correction factor of 0.5 comes from the area formel of a triangle.
 }
 
 pub(crate) fn covers_segment<'a, 'b, I>(
@@ -2216,7 +2204,7 @@ where
                     combined = None;
                 }
             }
-            return Err(NotCovered::Outside);
+            Err(NotCovered::Outside)
         }
         SegmentRef::ArcSegment(arc_segment) => {
             // Multiple subsequent arc segments are combined into a single
@@ -2283,7 +2271,7 @@ where
                     combined = None;
                 }
             }
-            return Err(NotCovered::Outside);
+            Err(NotCovered::Outside)
         }
     }
 }
@@ -2378,7 +2366,7 @@ fn segment_intersections<'a>(
         }
     }
 
-    return Some(
+    Some(
         left_seg
             .intersections_segment_tol(right_seg, epsilon, max_relative)
             .into_iter()
@@ -2387,5 +2375,5 @@ fn segment_intersections<'a>(
                 left: SegmentKey::from_segment_idx(left_idx),
                 right: SegmentKey::from_segment_idx(right_idx),
             }),
-    );
+    )
 }

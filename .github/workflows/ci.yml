@@ -91,6 +91,5 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
-      # TODO: Clean up the coded when I have time
-      #- name: Run Clippy
-      #  run: cargo clippy --all-targets --all-features
+      - name: Run Clippy
+        run: cargo clippy -D warnings -p planar_geo --all-targets --all-features

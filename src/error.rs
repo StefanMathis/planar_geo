@@ -148,13 +148,13 @@ impl Error {
     Returns a reference to the underlying [`ErrorType`].
      */
     pub fn cause(&self) -> &ErrorType {
-        return &*self.0;
+        &self.0
     }
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        return self.0.fmt(f);
+        self.0.fmt(f)
     }
 }
 
@@ -162,13 +162,13 @@ impl std::error::Error for Error {}
 
 impl From<ErrorType> for Error {
     fn from(err: ErrorType) -> Self {
-        return Error(Box::new(err));
+        Error(Box::new(err))
     }
 }
 
 impl From<Comparison<f64>> for Error {
     fn from(err: Comparison<f64>) -> Self {
-        return ErrorType::Comparison(err).into();
+        ErrorType::Comparison(err).into()
     }
 }
 
@@ -210,12 +210,8 @@ impl std::fmt::Display for ErrorType {
                     "sweep angle of zero would result in a degenerate arc segment.",
                 )
             }
-            ErrorType::NewShape(err) => {
-                return err.fmt(f);
-            }
-            ErrorType::AddHole(err) => {
-                return err.fmt(f);
-            }
+            ErrorType::NewShape(err) => err.fmt(f),
+            ErrorType::AddHole(err) => err.fmt(f),
         }
     }
 }
@@ -224,24 +220,24 @@ impl std::error::Error for ErrorType {}
 
 impl From<ShapeConstructorError<Vec<Contour>>> for ErrorType {
     fn from(value: ShapeConstructorError<Vec<Contour>>) -> Self {
-        return ErrorType::NewShape(value);
+        ErrorType::NewShape(value)
     }
 }
 
 impl From<ShapeConstructorError<Contour>> for ErrorType {
     fn from(value: ShapeConstructorError<Contour>) -> Self {
-        return ErrorType::AddHole(value);
+        ErrorType::AddHole(value)
     }
 }
 
 impl From<ShapeConstructorError<Vec<Contour>>> for Error {
     fn from(value: ShapeConstructorError<Vec<Contour>>) -> Self {
-        return ErrorType::from(value).into();
+        ErrorType::from(value).into()
     }
 }
 
 impl From<ShapeConstructorError<Contour>> for Error {
     fn from(value: ShapeConstructorError<Contour>) -> Self {
-        return ErrorType::from(value).into();
+        ErrorType::from(value).into()
     }
 }

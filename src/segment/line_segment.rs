@@ -89,9 +89,9 @@ impl LineSegment {
      */
     pub fn new(start: [f64; 2], stop: [f64; 2]) -> crate::error::Result<Self> {
         if start == stop {
-            return Err(crate::error::ErrorType::PointsIdentical.into());
+            Err(crate::error::ErrorType::PointsIdentical.into())
         } else {
-            return Ok(LineSegment { start, stop });
+            Ok(LineSegment { start, stop })
         }
     }
 
@@ -118,9 +118,9 @@ impl LineSegment {
         angle: f64,
         length: f64,
     ) -> crate::error::Result<Self> {
-        let mut stop = start.clone();
+        let mut stop = start;
         stop.translate([length * angle.cos(), length * angle.sin()]);
-        return Self::new(start, stop);
+        Self::new(start, stop)
     }
 
     /**
@@ -138,9 +138,9 @@ impl LineSegment {
      */
     pub fn xmin(&self) -> f64 {
         if self.start[0] < self.stop[0] {
-            return self.start[0];
+            self.start[0]
         } else {
-            return self.stop[0];
+            self.stop[0]
         }
     }
 
@@ -159,9 +159,9 @@ impl LineSegment {
      */
     pub fn xmax(&self) -> f64 {
         if self.start[0] > self.stop[0] {
-            return self.start[0];
+            self.start[0]
         } else {
-            return self.stop[0];
+            self.stop[0]
         }
     }
 
@@ -180,9 +180,9 @@ impl LineSegment {
      */
     pub fn ymin(&self) -> f64 {
         if self.start[1] < self.stop[1] {
-            return self.start[1];
+            self.start[1]
         } else {
-            return self.stop[1];
+            self.stop[1]
         }
     }
 
@@ -201,9 +201,9 @@ impl LineSegment {
      */
     pub fn ymax(&self) -> f64 {
         if self.start[1] > self.stop[1] {
-            return self.start[1];
+            self.start[1]
         } else {
-            return self.stop[1];
+            self.stop[1]
         }
     }
 
@@ -230,9 +230,9 @@ impl LineSegment {
      */
     pub fn slope(&self) -> f64 {
         if self.stop[0] == self.start[0] {
-            return f64::INFINITY * (self.stop[1] - self.start[1]).signum();
+            f64::INFINITY * (self.stop[1] - self.start[1]).signum()
         } else {
-            return (self.stop[1] - self.start[1]) / (self.stop[0] - self.start[0]);
+            (self.stop[1] - self.start[1]) / (self.stop[0] - self.start[0])
         }
     }
 
@@ -262,7 +262,7 @@ impl LineSegment {
     ```
      */
     pub fn angle(&self) -> f64 {
-        return (self.stop[1] - self.start[1]).atan2(self.stop[0] - self.start[0]);
+        (self.stop[1] - self.start[1]).atan2(self.stop[0] - self.start[0])
     }
 
     /**
@@ -318,7 +318,7 @@ impl LineSegment {
      ```
      */
     pub fn length(&self) -> f64 {
-        return self.length_sq().sqrt();
+        self.length_sq().sqrt()
     }
 
     /**
@@ -339,21 +339,21 @@ impl LineSegment {
     ```
      */
     pub fn length_sq(&self) -> f64 {
-        return (self.stop[0] - self.start[0]).powi(2) + (self.stop[1] - self.start[1]).powi(2);
+        (self.stop[0] - self.start[0]).powi(2) + (self.stop[1] - self.start[1]).powi(2)
     }
 
     /**
     Returns the start point of `self`.
      */
     pub fn start(&self) -> [f64; 2] {
-        return self.start;
+        self.start
     }
 
     /**
     Returns the stop point of `self`.
      */
     pub fn stop(&self) -> [f64; 2] {
-        return self.stop;
+        self.stop
     }
 
     /**
@@ -361,7 +361,7 @@ impl LineSegment {
     always 2.
      */
     pub fn number_points(&self) -> usize {
-        return 2;
+        2
     }
 
     /**
@@ -382,9 +382,7 @@ impl LineSegment {
     ```
      */
     pub fn reverse(&mut self) {
-        let tmp = self.start;
-        self.start = self.stop;
-        self.stop = tmp;
+        std::mem::swap(&mut self.start, &mut self.stop);
     }
 
     /**
@@ -409,11 +407,10 @@ impl LineSegment {
      */
     pub fn segment_point(&self, normalized: f64) -> [f64; 2] {
         let normalized = normalized.clamp(0.0, 1.0);
-        return [
+        [
             self.start[0] + normalized * (self.stop[0] - self.start[0]),
             self.start[1] + normalized * (self.stop[1] - self.start[1]),
         ]
-        .into();
     }
 
     /**
@@ -434,7 +431,7 @@ impl LineSegment {
     pub fn centroid(&self) -> [f64; 2] {
         let x = 0.5 * (self.start()[0] + self.stop()[0]);
         let y = 0.5 * (self.start()[1] + self.stop()[1]);
-        return [x, y];
+        [x, y]
     }
 
     /**
@@ -477,11 +474,11 @@ impl LineSegment {
             }
             super::SegmentPolygonizer::MaximumAngle(_) => 0,
         };
-        return super::PolygonPointsIterator {
+        super::PolygonPointsIterator {
             index: 0,
             num_segs,
             segment: super::SegmentRef::LineSegment(self),
-        };
+        }
     }
 
     /**
@@ -504,7 +501,7 @@ impl LineSegment {
     ```
      */
     pub fn points<'a>(&'a self) -> super::PolygonPointsIterator<'a> {
-        return self.polygonize(super::SegmentPolygonizer::InnerSegments(1));
+        self.polygonize(super::SegmentPolygonizer::InnerSegments(1))
     }
 
     /// Returns whether `self` and `other` are touching.
@@ -553,9 +550,8 @@ impl LineSegment {
     /// assert!(!l1.touches_segment(&l5));
     /// ```
     pub fn touches_segment<'a, T: Into<super::SegmentRef<'a>>>(&self, other: T) -> bool {
-        return self
-            .touches_and_intersections(other.into(), DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
-            .0;
+        self.touches_and_intersections(other.into(), DEFAULT_EPSILON, DEFAULT_MAX_RELATIVE)
+            .0
     }
 
     pub(crate) fn touches_and_intersections(
@@ -565,24 +561,24 @@ impl LineSegment {
         max_relative: f64,
     ) -> (bool, PrimitiveIntersections) {
         fn ep_ls(s: &LineSegment, pt: [f64; 2], epsilon: f64, max_relative: f64) -> bool {
-            return relative_eq!(
+            relative_eq!(
                 pt,
                 s.start(),
                 epsilon = epsilon,
                 max_relative = max_relative
-            ) || relative_eq!(pt, s.stop(), epsilon = epsilon, max_relative = max_relative);
+            ) || relative_eq!(pt, s.stop(), epsilon = epsilon, max_relative = max_relative)
         }
 
         fn ep_as(s: &super::ArcSegment, pt: [f64; 2], epsilon: f64, max_relative: f64) -> bool {
-            return relative_eq!(
+            relative_eq!(
                 pt,
                 s.start(),
                 epsilon = epsilon,
                 max_relative = max_relative
-            ) || relative_eq!(pt, s.stop(), epsilon = epsilon, max_relative = max_relative);
+            ) || relative_eq!(pt, s.stop(), epsilon = epsilon, max_relative = max_relative)
         }
 
-        let intersections = self.intersections_segment_tol(other.clone(), epsilon, max_relative);
+        let intersections = self.intersections_segment_tol(other, epsilon, max_relative);
         let touches = match other {
             super::SegmentRef::LineSegment(line_segment) => match intersections {
                 PrimitiveIntersections::Zero => false,
@@ -610,7 +606,7 @@ impl LineSegment {
                 }
             },
         };
-        return (touches, intersections);
+        (touches, intersections)
     }
 
     /**
@@ -786,7 +782,7 @@ impl Transformation for LineSegment {
         self.stop.scale(factor);
     }
 
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
         // Treatment of special case: vertical line
         if start[0] == stop[0] {
             self.start = [-self.start[0] + 2.0 * start[0], self.start[1]];
@@ -826,7 +822,7 @@ impl ToBoundingBox for LineSegment {
         } else {
             [self.start()[1], self.stop()[1]]
         };
-        return BoundingBox::new(xmin, xmax, ymin, ymax);
+        BoundingBox::new(xmin, xmax, ymin, ymax)
     }
 }
 
@@ -838,8 +834,7 @@ impl approxim::AbsDiffEq for LineSegment {
     }
 
     fn abs_diff_eq(&self, other: &Self, epsilon: f64) -> bool {
-        return self.start.abs_diff_eq(&other.start, epsilon)
-            && self.stop.abs_diff_eq(&other.stop, epsilon);
+        self.start.abs_diff_eq(&other.start, epsilon) && self.stop.abs_diff_eq(&other.stop, epsilon)
     }
 }
 
@@ -849,8 +844,8 @@ impl approxim::RelativeEq for LineSegment {
     }
 
     fn relative_eq(&self, other: &Self, epsilon: f64, max_relative: f64) -> bool {
-        return self.start.relative_eq(&other.start, epsilon, max_relative)
-            && self.stop.relative_eq(&other.stop, epsilon, max_relative);
+        self.start.relative_eq(&other.start, epsilon, max_relative)
+            && self.stop.relative_eq(&other.stop, epsilon, max_relative)
     }
 }
 
@@ -860,8 +855,8 @@ impl approxim::UlpsEq for LineSegment {
     }
 
     fn ulps_eq(&self, other: &Self, epsilon: f64, max_ulps: u32) -> bool {
-        return self.start.ulps_eq(&other.start, epsilon, max_ulps)
-            && self.stop.ulps_eq(&other.stop, epsilon, max_ulps);
+        self.start.ulps_eq(&other.start, epsilon, max_ulps)
+            && self.stop.ulps_eq(&other.stop, epsilon, max_ulps)
     }
 }
 
@@ -871,17 +866,17 @@ impl From<&LineSegment> for CentroidData {
         let area = 0.5 * (value.start()[0] * value.stop()[1] - value.stop()[0] * value.start()[1]);
         let moment_x = area * (value.start()[0] + value.stop()[0]) / 3.0;
         let moment_y = area * (value.start()[1] + value.stop()[1]) / 3.0;
-        return Self {
+        Self {
             area,
             moment_x,
             moment_y,
-        };
+        }
     }
 }
 
 impl std::fmt::Display for LineSegment {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        return write!(f, "{:?} -> {:?}", self.start, self.stop);
+        write!(f, "{:?} -> {:?}", self.start, self.stop)
     }
 }
 
@@ -967,7 +962,7 @@ impl<'c> Primitive for Context<'c, LineSegment> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
+        geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 }
 
@@ -983,7 +978,7 @@ impl PrimitiveWithTol for LineSegment {
         // can't be contained. If they are, p is contained, since it is also
         // inside the segment bounding box.
         if epsilon == 0.0 && max_relative == 0.0 {
-            return geometry_predicates::orient2d(self.start, self.stop, *p) == 0.0;
+            geometry_predicates::orient2d(self.start, self.stop, *p) == 0.0
         } else {
             // This is the solution from https://stackoverflow.com/questions/849211/shortest-distance-between-a-point-and-a-line-segment
             let len_sq = self.length_sq();
@@ -995,12 +990,7 @@ impl PrimitiveWithTol for LineSegment {
             // Calculate the (squared) distance between the segment and the given point
             let pt = [v[0] + t * (w[0] - v[0]), v[1] + t * (w[1] - v[1])];
             let dist = ((pt[0] - p[0]).powi(2) + (pt[1] - p[1]).powi(2)).sqrt();
-            return approxim::relative_eq!(
-                dist,
-                0.0,
-                epsilon = epsilon,
-                max_relative = max_relative
-            );
+            approxim::relative_eq!(dist, 0.0, epsilon = epsilon, max_relative = max_relative)
         }
     }
 
@@ -1010,7 +1000,7 @@ impl PrimitiveWithTol for LineSegment {
         _epsilon: f64,
         _max_relative: f64,
     ) -> bool {
-        return false;
+        false
     }
 
     fn covers_line_segment_tol(
@@ -1036,7 +1026,7 @@ impl PrimitiveWithTol for LineSegment {
     }
 
     fn covers_line_tol(&self, _line: &Line, _epsilon: f64, _max_relative: f64) -> bool {
-        return false;
+        false
     }
 
     fn intersections_line_tol(
@@ -1045,7 +1035,7 @@ impl PrimitiveWithTol for LineSegment {
         epsilon: f64,
         max_relative: f64,
     ) -> PrimitiveIntersections {
-        return line.intersections_line_segment_tol(self, epsilon, max_relative);
+        line.intersections_line_segment_tol(self, epsilon, max_relative)
     }
 
     fn intersections_line_segment_tol(
@@ -1068,11 +1058,11 @@ impl PrimitiveWithTol for LineSegment {
         impl From<f64> for Orientation {
             fn from(value: f64) -> Self {
                 if value < 0.0 {
-                    return Orientation::Clockwise;
+                    Orientation::Clockwise
                 } else if value > 0.0 {
-                    return Orientation::CounterClockwise;
+                    Orientation::CounterClockwise
                 } else {
-                    return Orientation::Collinear;
+                    Orientation::Collinear
                 }
             }
         }
@@ -1092,18 +1082,10 @@ impl PrimitiveWithTol for LineSegment {
             return PrimitiveIntersections::Zero;
         }
 
-        let self_start: Orientation = geometry_predicates::orient2d(
-            self.start.into(),
-            self.stop.into(),
-            line_segment.start.into(),
-        )
-        .into();
-        let self_stop: Orientation = geometry_predicates::orient2d(
-            self.start.into(),
-            self.stop.into(),
-            line_segment.stop.into(),
-        )
-        .into();
+        let self_start: Orientation =
+            geometry_predicates::orient2d(self.start, self.stop, line_segment.start).into();
+        let self_stop: Orientation =
+            geometry_predicates::orient2d(self.start, self.stop, line_segment.stop).into();
         if matches!(
             (self_start, self_stop),
             (Orientation::Clockwise, Orientation::Clockwise)
@@ -1112,18 +1094,10 @@ impl PrimitiveWithTol for LineSegment {
             return PrimitiveIntersections::Zero;
         }
 
-        let line_segment_start: Orientation = geometry_predicates::orient2d(
-            line_segment.start.into(),
-            line_segment.stop.into(),
-            self.start.into(),
-        )
-        .into();
-        let line_segment_stop: Orientation = geometry_predicates::orient2d(
-            line_segment.start.into(),
-            line_segment.stop.into(),
-            self.stop.into(),
-        )
-        .into();
+        let line_segment_start: Orientation =
+            geometry_predicates::orient2d(line_segment.start, line_segment.stop, self.start).into();
+        let line_segment_stop: Orientation =
+            geometry_predicates::orient2d(line_segment.start, line_segment.stop, self.stop).into();
         if matches!(
             (line_segment_start, line_segment_stop),
             (Orientation::Clockwise, Orientation::Clockwise)
@@ -1211,7 +1185,7 @@ impl PrimitiveWithTol for LineSegment {
             PrimitiveIntersections::One(intersection)
         } else {
             let intersection = self.proper_intersection(line_segment, epsilon);
-            return PrimitiveIntersections::One(intersection);
+            PrimitiveIntersections::One(intersection)
         }
     }
 
@@ -1240,13 +1214,12 @@ impl PrimitiveWithTol for LineSegment {
         for pt in arc_segment
             .intersections_line_circle(a, b, c, epsilon, max_relative)
             .into_iter()
-            .map(From::from)
         {
             if self.covers_point_tol(&pt, epsilon, max_relative) {
                 intersections.push(pt);
             }
         }
-        return intersections;
+        intersections
     }
 }
 
@@ -1258,10 +1231,9 @@ impl<'c> Context<'c, LineSegment> {
     This is the tolerance-aware counterpart of [`LineSegment::touches_segment`].
     */
     pub fn touches_segment<'a, T: Into<super::SegmentRef<'a>>>(&self, other: T) -> bool {
-        return self
-            .inner
+        self.inner
             .touches_and_intersections(other.into(), self.epsilon, self.max_relative)
-            .0;
+            .0
     }
 
     /**

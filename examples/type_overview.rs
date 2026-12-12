@@ -3,7 +3,7 @@ use planar_geo::prelude::*;
 use std::{f64::consts::PI, path::PathBuf};
 
 fn file_path(filename: &str) -> PathBuf {
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/{filename}.svg"));
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("docs/img/{filename}.svg"))
 }
 
 fn main() {
@@ -101,9 +101,11 @@ fn main() {
         0.0,
     );
 
-    let mut style = Style::default();
-    style.line_width = 2.0;
-    style.background_color = Color::new(1.0, 0.2, 0.2, 1.0);
+    let style = Style {
+        line_width: 2.0,
+        background_color: Color::new(1.0, 0.2, 0.2, 1.0),
+        ..Default::default()
+    };
 
     let bb = BoundingBox::new(-0.5, 14.1, -5.5, -2.0);
     let view = Viewport::from_bounding_box(&bb, SideLength::Width(600));
@@ -126,7 +128,7 @@ fn main() {
 
         shape.draw(&style, cr)?;
         shape_text.draw(cr)?;
-        return Ok(());
+        Ok(())
     };
 
     let fp = file_path("type_overview");

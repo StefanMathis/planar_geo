@@ -18,13 +18,17 @@ fn main() {
     line_2.line_reflection([0.0, 0.0], [1.0, 0.0]);
     arc.line_reflection([0.0, 0.0], [1.0, 0.0]);
 
-    let mut style = Style::default();
-    style.line_color = Color::new(0.0, 0.0, 0.0, 1.0);
-    style.line_width = 2.0;
+    let style = Style {
+        line_color: Color::new(0.0, 0.0, 0.0, 1.0),
+        line_width: 2.0,
+        ..Default::default()
+    };
 
-    let mut pt_style = Style::default();
-    pt_style.line_color = Color::new(0.0, 0.0, 1.0, 1.0);
-    pt_style.line_width = 2.0;
+    let pt_style = Style {
+        line_color: Color::new(0.0, 0.0, 1.0, 1.0),
+        line_width: 2.0,
+        ..Default::default()
+    };
 
     let mut bb = BoundingBox::from(&line_1)
         .union(&BoundingBox::from(&line_2))
@@ -92,11 +96,11 @@ fn main() {
 
         let i: Intersection = [0.5, 0.0].into();
         i.draw(&i_style, None, None, cr)?;
-        return Ok(());
+        Ok(())
     };
 
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join(&format!("docs/img/intersection_segments.svg"));
+        .join("docs/img/intersection_segments.svg");
 
     view.write_to_file(path, draw_fn)
         .expect("image could not be created");

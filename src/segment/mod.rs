@@ -206,7 +206,7 @@ impl Segment {
     /// assert_eq!(segments.len(), 6);
     /// ```
     pub fn fillet_chain<'a>(points: &'a [[f64; 2]], radii: &'a [f64]) -> FilletChainIterator<'a> {
-        return FilletChainIterator::new(points, radii);
+        FilletChainIterator::new(points, radii)
     }
 
     /**
@@ -234,7 +234,7 @@ impl Segment {
     alias for [`Segment::end`].
      */
     pub fn stop(&self) -> [f64; 2] {
-        return self.end();
+        self.end()
     }
 
     /**
@@ -383,7 +383,7 @@ impl Segment {
     ```
      */
     pub fn centroid(&self) -> [f64; 2] {
-        return CentroidData::from(self).into();
+        CentroidData::from(self).into()
     }
 
     /**
@@ -428,7 +428,7 @@ impl Transformation for Segment {
         }
     }
 
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
         match self {
             Segment::LineSegment(obj) => obj.line_reflection(start, stop),
             Segment::ArcSegment(obj) => obj.line_reflection(start, stop),
@@ -515,7 +515,7 @@ impl<'c> Primitive for Context<'c, Segment> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
+        geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 }
 
@@ -534,9 +534,9 @@ impl PrimitiveWithTol for Segment {
         max_relative: f64,
     ) -> bool {
         match self {
-            Segment::LineSegment(_) => return false,
+            Segment::LineSegment(_) => false,
             Segment::ArcSegment(this) => {
-                return this.covers_arc_segment_tol(arc_segment, epsilon, max_relative);
+                this.covers_arc_segment_tol(arc_segment, epsilon, max_relative)
             }
         }
     }
@@ -549,14 +549,14 @@ impl PrimitiveWithTol for Segment {
     ) -> bool {
         match self {
             Segment::LineSegment(this) => {
-                return this.covers_line_segment_tol(line_segment, epsilon, max_relative);
+                this.covers_line_segment_tol(line_segment, epsilon, max_relative)
             }
-            Segment::ArcSegment(_) => return false,
+            Segment::ArcSegment(_) => false,
         }
     }
 
     fn covers_line_tol(&self, _line: &Line, _epsilon: f64, _max_relative: f64) -> bool {
-        return false;
+        false
     }
 
     fn intersections_line_tol(
@@ -723,13 +723,13 @@ impl From<&Segment> for CentroidData {
 
 impl From<ArcSegment> for Segment {
     fn from(value: ArcSegment) -> Self {
-        return Self::ArcSegment(value);
+        Self::ArcSegment(value)
     }
 }
 
 impl From<LineSegment> for Segment {
     fn from(value: LineSegment) -> Self {
-        return Self::LineSegment(value);
+        Self::LineSegment(value)
     }
 }
 
@@ -826,7 +826,7 @@ pub enum SegmentPolygonizer {
 
 impl Default for SegmentPolygonizer {
     fn default() -> Self {
-        return SegmentPolygonizer::InnerSegments(1);
+        SegmentPolygonizer::InnerSegments(1)
     }
 }
 
@@ -917,15 +917,13 @@ impl<'a> Iterator for FilletChainIterator<'a> {
         iterate again.
          */
 
-        let a = self.points.get(self.counter)?.clone();
+        let a = *self.points.get(self.counter)?;
         let b = self.points.get(self.counter + 1).cloned().unwrap_or(a);
         let c = self.points.get(self.counter + 2).cloned().unwrap_or(b);
         let r = self.radii.get(self.counter).cloned().unwrap_or(0.0);
 
         match self.waiting_arc.take() {
-            Some(arc) => {
-                return Some(arc.into());
-            }
+            Some(arc) => Some(arc.into()),
             None => {
                 self.counter += 1;
                 let start = self.stop_last_arc.take().unwrap_or(a);
@@ -950,12 +948,8 @@ impl<'a> Iterator for FilletChainIterator<'a> {
                 };
 
                 match LineSegment::new(start, stop) {
-                    Ok(ls) => {
-                        return Some(ls.into());
-                    }
-                    Err(_) => {
-                        return self.next();
-                    }
+                    Ok(ls) => Some(ls.into()),
+                    Err(_) => self.next(),
                 }
             }
         }
@@ -992,13 +986,13 @@ impl<'a> From<&'a Segment> for SegmentRef<'a> {
 
 impl<'a> From<&'a LineSegment> for SegmentRef<'a> {
     fn from(value: &'a LineSegment) -> Self {
-        return Self::LineSegment(value);
+        Self::LineSegment(value)
     }
 }
 
 impl<'a> From<&'a ArcSegment> for SegmentRef<'a> {
     fn from(value: &'a ArcSegment) -> Self {
-        return Self::ArcSegment(value);
+        Self::ArcSegment(value)
     }
 }
 
@@ -1058,7 +1052,7 @@ impl<'a> SegmentRef<'a> {
     alias for [`Segment::end`].
      */
     pub fn stop(&self) -> [f64; 2] {
-        return self.end();
+        self.end()
     }
 
     /**
@@ -1113,7 +1107,7 @@ impl<'a> SegmentRef<'a> {
     See [`Segment::centroid`] for further explanation and examples.
      */
     pub fn centroid(&self) -> [f64; 2] {
-        return CentroidData::from(self).into();
+        CentroidData::from(self).into()
     }
 
     /**
@@ -1206,26 +1200,20 @@ impl<'c> Primitive for Context<'c, SegmentRef<'c>> {
         let geo_ref: GeometryRef = other.into();
         match geo_ref {
             GeometryRef::Point(pt) => {
-                pt.intersections_segment_tol(self.inner.clone(), self.epsilon, self.max_relative)
+                pt.intersections_segment_tol(*self.inner, self.epsilon, self.max_relative)
             }
-            GeometryRef::ArcSegment(arc_segment) => arc_segment.intersections_segment_tol(
-                self.inner.clone(),
-                self.epsilon,
-                self.max_relative,
-            ),
-            GeometryRef::LineSegment(line_segment) => line_segment.intersections_segment_tol(
-                self.inner.clone(),
-                self.epsilon,
-                self.max_relative,
-            ),
+            GeometryRef::ArcSegment(arc_segment) => {
+                arc_segment.intersections_segment_tol(*self.inner, self.epsilon, self.max_relative)
+            }
+            GeometryRef::LineSegment(line_segment) => {
+                line_segment.intersections_segment_tol(*self.inner, self.epsilon, self.max_relative)
+            }
             GeometryRef::Line(line) => {
-                line.intersections_segment_tol(self.inner.clone(), self.epsilon, self.max_relative)
+                line.intersections_segment_tol(*self.inner, self.epsilon, self.max_relative)
             }
-            GeometryRef::Segment(segment) => segment.intersections_segment_tol(
-                self.inner.clone(),
-                self.epsilon,
-                self.max_relative,
-            ),
+            GeometryRef::Segment(segment) => {
+                segment.intersections_segment_tol(*self.inner, self.epsilon, self.max_relative)
+            }
             _ => unreachable!(
                 "since other is a Primitive and Primitive is sealed, it cannot be another type"
             ),
@@ -1237,8 +1225,8 @@ impl<'c> Primitive for Context<'c, SegmentRef<'c>> {
         Self: Sized,
         T: Into<GeometryRef<'a>>,
     {
-        let geo_ref: GeometryRef<'_> = self.inner.clone().into();
-        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
+        let geo_ref: GeometryRef<'_> = (*self.inner).into();
+        geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 }
 
@@ -1257,9 +1245,9 @@ impl<'a> PrimitiveWithTol for SegmentRef<'a> {
         max_relative: f64,
     ) -> bool {
         match self {
-            SegmentRef::LineSegment(_) => return false,
+            SegmentRef::LineSegment(_) => false,
             SegmentRef::ArcSegment(this) => {
-                return this.covers_arc_segment_tol(arc_segment, epsilon, max_relative);
+                this.covers_arc_segment_tol(arc_segment, epsilon, max_relative)
             }
         }
     }
@@ -1272,9 +1260,9 @@ impl<'a> PrimitiveWithTol for SegmentRef<'a> {
     ) -> bool {
         match self {
             SegmentRef::LineSegment(this) => {
-                return this.covers_line_segment_tol(line_segment, epsilon, max_relative);
+                this.covers_line_segment_tol(line_segment, epsilon, max_relative)
             }
-            SegmentRef::ArcSegment(_) => return false,
+            SegmentRef::ArcSegment(_) => false,
         }
     }
 
@@ -1284,7 +1272,7 @@ impl<'a> PrimitiveWithTol for SegmentRef<'a> {
         _epsilon: f64,
         _max_relative: f64,
     ) -> bool {
-        return false;
+        false
     }
 
     fn intersections_line_tol(
@@ -1404,7 +1392,7 @@ impl<'a> Iterator for PolygonPointsIterator<'a> {
 
         self.index += 1;
 
-        return Some(point);
+        Some(point)
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {

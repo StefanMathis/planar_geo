@@ -6,7 +6,7 @@ use std::path::PathBuf;
 pub const UNSCALED_FONT_SIZE: f64 = 16.0;
 
 fn file_path(filename: &str) -> PathBuf {
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/{filename}.svg"));
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("docs/img/{filename}.svg"))
 }
 
 fn main() {
@@ -14,10 +14,12 @@ fn main() {
     // =========================================================================
     let line_segment = LineSegment::new([0.0, 0.0], [2.0, -1.0]).expect("end points not identical");
 
-    let mut style = Style::default();
-    style.background_color = Color::from_rgba8(144, 213, 255, 255);
-    style.line_color = Color::new(0.0, 0.0, 0.0, 1.0);
-    style.line_width = 2.0;
+    let style = Style {
+        background_color: Color::from_rgba8(144, 213, 255, 255),
+        line_color: Color::new(0.0, 0.0, 0.0, 1.0),
+        line_width: 2.0,
+        ..Default::default()
+    };
 
     let mut bb = BoundingBox::from(&line_segment);
     bb.scale(1.1);
@@ -28,7 +30,7 @@ fn main() {
     view.write_to_file(&fp, |cr| {
         cr.set_source_rgb(1.0, 1.0, 1.0);
         cr.paint()?;
-        return line_segment.draw(&style, cr);
+        line_segment.draw(&style, cr)
     })
     .expect("image creation failed");
 
@@ -46,7 +48,7 @@ fn main() {
     view.write_to_file(&fp, |cr| {
         cr.set_source_rgb(1.0, 1.0, 1.0);
         cr.paint()?;
-        return arc_segment.draw(&style, cr);
+        arc_segment.draw(&style, cr)
     })
     .expect("image creation failed");
 
@@ -67,7 +69,7 @@ fn main() {
         cr.paint()?;
         line_segment.draw(&style, cr)?;
         arc_segment.draw(&style, cr)?;
-        return Ok(());
+        Ok(())
     })
     .expect("image creation failed");
 
@@ -93,7 +95,7 @@ fn main() {
         cr.set_source_rgb(1.0, 1.0, 1.0);
         cr.paint()?;
         polysegment.draw(&style, cr)?;
-        return Ok(());
+        Ok(())
     })
     .expect("image creation failed");
 
@@ -106,7 +108,7 @@ fn main() {
         cr.set_source_rgb(1.0, 1.0, 1.0);
         cr.paint()?;
         contour.draw(&style, cr)?;
-        return Ok(());
+        Ok(())
     })
     .expect("image creation failed");
 
@@ -121,7 +123,7 @@ fn main() {
         cr.set_source_rgb(1.0, 1.0, 1.0);
         cr.paint()?;
         shape.draw(&style, cr)?;
-        return Ok(());
+        Ok(())
     })
     .expect("image creation failed");
 }

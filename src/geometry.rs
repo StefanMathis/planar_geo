@@ -285,7 +285,7 @@ impl<'a> From<&'a Geometry> for GeometryCow<'a> {
 impl ToBoundingBox for Geometry {
     fn bounding_box(&self) -> BoundingBox {
         let geom_ref = GeometryRef::from(self);
-        return geom_ref.bounding_box();
+        geom_ref.bounding_box()
     }
 }
 
@@ -478,9 +478,9 @@ impl<'a> GeometryRef<'a> {
             GeometryRef::Point(pt_self) => match other {
                 GeometryRef::Point(pt_other) => {
                     if pt_self.covers_point_tol(pt_other, epsilon, max_relative) {
-                        return vec![(**pt_self).into()];
+                        vec![(**pt_self).into()]
                     } else {
-                        return Vec::new();
+                        Vec::new()
                     }
                 }
                 GeometryRef::BoundingBox(bounding_box) => {
@@ -1021,7 +1021,7 @@ impl<'a> GeometryRef<'a> {
     of borrowed.
      */
     pub fn to_owned(&self) -> Geometry {
-        Geometry::from(self.clone())
+        Geometry::from(*self)
     }
 }
 
@@ -1036,7 +1036,7 @@ impl<'a> Context<'a, GeometryRef<'a>> {
     This is the tolerance-aware counterpart of [`GeometryRef::intersections`].
     */
     pub fn intersections<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
-        let this: GeometryRef = (*self.inner).into();
+        let this: GeometryRef = *self.inner;
         this.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 
@@ -1048,7 +1048,7 @@ impl<'a> Context<'a, GeometryRef<'a>> {
     */
     #[cfg(feature = "rayon")]
     pub fn intersections_par<'b, T: Into<GeometryRef<'b>>>(&self, other: T) -> Vec<Intersection> {
-        let this: GeometryRef = (*self.inner).into();
+        let this: GeometryRef = *self.inner;
         this.intersections_tol(other, self.epsilon, self.max_relative, true)
     }
 }
@@ -1089,7 +1089,7 @@ impl<'a> ToBoundingBox for GeometryRef<'a> {
     fn bounding_box(&self) -> BoundingBox {
         match self {
             GeometryRef::Point(elem) => (*elem).into(),
-            GeometryRef::BoundingBox(elem) => (*elem).clone(),
+            GeometryRef::BoundingBox(elem) => *(*elem),
             GeometryRef::ArcSegment(elem) => (*elem).into(),
             GeometryRef::LineSegment(elem) => (*elem).into(),
             GeometryRef::Line(elem) => (*elem).into(),

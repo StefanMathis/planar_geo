@@ -18,11 +18,13 @@ fn test_horizontal_arrow() {
             ArrowHeadSize::Height(0.5),
         )
         .unwrap();
-        let mut style = Style::default();
-        style.line_style = LineStyle::Solid;
-        style.background_color = Color::new(1.0, 1.0, 1.0, 1.0);
-        style.line_cap = LineCap::Round;
-        style.line_join = LineJoin::Miter;
+        let style = Style {
+            line_style: LineStyle::Solid,
+            background_color: Color::new(1.0, 1.0, 1.0, 1.0),
+            line_cap: LineCap::Round,
+            line_join: LineJoin::Miter,
+            ..Default::default()
+        };
 
         let view = Viewport::from_bounding_box(&arrow.bounding_box(), SideLength::Long(500));
 
@@ -49,9 +51,11 @@ fn test_horizontal_arrow() {
             ArrowHeadSize::Height(0.5),
         )
         .unwrap();
-        let mut style = Style::default();
-        style.line_style = LineStyle::Solid;
-        style.background_color = Color::new(1.0, 1.0, 1.0, 1.0);
+        let style = Style {
+            line_style: LineStyle::Solid,
+            background_color: Color::new(1.0, 1.0, 1.0, 1.0),
+            ..Default::default()
+        };
 
         let view = Viewport::from_bounding_box(&arrow.bounding_box(), SideLength::Long(500));
 
@@ -82,9 +86,11 @@ fn test_vertical_arrow() {
             ArrowHeadSize::Height(0.5),
         )
         .unwrap();
-        let mut style = Style::default();
-        style.line_style = LineStyle::Solid;
-        style.background_color = Color::new(1.0, 1.0, 1.0, 1.0);
+        let style = Style {
+            line_style: LineStyle::Solid,
+            background_color: Color::new(1.0, 1.0, 1.0, 1.0),
+            ..Default::default()
+        };
 
         let view = Viewport::from_bounding_box(&arrow.bounding_box(), SideLength::Long(500));
 
@@ -111,9 +117,11 @@ fn test_vertical_arrow() {
             ArrowHeadSize::Height(0.5),
         )
         .unwrap();
-        let mut style = Style::default();
-        style.line_style = LineStyle::Solid;
-        style.background_color = Color::new(1.0, 1.0, 1.0, 1.0);
+        let style = Style {
+            line_style: LineStyle::Solid,
+            background_color: Color::new(1.0, 1.0, 1.0, 1.0),
+            ..Default::default()
+        };
 
         let view = Viewport::from_bounding_box(&arrow.bounding_box(), SideLength::Long(500));
 
@@ -144,9 +152,11 @@ fn test_diagonal_arrow() {
             ArrowHeadSize::Height(0.5),
         )
         .unwrap();
-        let mut style = Style::default();
-        style.line_style = LineStyle::Solid;
-        style.background_color = Color::new(1.0, 1.0, 1.0, 1.0);
+        let style = Style {
+            line_style: LineStyle::Solid,
+            background_color: Color::new(1.0, 1.0, 1.0, 1.0),
+            ..Default::default()
+        };
 
         let view = Viewport::from_bounding_box(&arrow.bounding_box(), SideLength::Long(500));
 
@@ -173,9 +183,11 @@ fn test_diagonal_arrow() {
             ArrowHeadSize::Height(0.5),
         )
         .unwrap();
-        let mut style = Style::default();
-        style.line_style = LineStyle::Solid;
-        style.background_color = Color::new(1.0, 1.0, 1.0, 1.0);
+        let style = Style {
+            line_style: LineStyle::Solid,
+            background_color: Color::new(1.0, 1.0, 1.0, 1.0),
+            ..Default::default()
+        };
 
         let view = Viewport::from_bounding_box(&arrow.bounding_box(), SideLength::Long(500));
 
@@ -206,8 +218,10 @@ fn test_arrow_with_dashed_tail() {
         ArrowHeadSize::Height(0.1),
     )
     .unwrap();
-    let mut style = Style::default();
-    style.line_style = LineStyle::default_dashed();
+    let style = Style {
+        line_style: LineStyle::default_dashed(),
+        ..Default::default()
+    };
 
     let polysegment = Contour::rectangle([0.0, 0.0], [1.0, 1.0]);
     let rectangle = Shape::new(vec![polysegment]).unwrap();
@@ -227,7 +241,7 @@ fn test_arrow_with_dashed_tail() {
                 cr.paint()?;
                 arrow.draw(&style, cr)?;
                 rectangle.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )

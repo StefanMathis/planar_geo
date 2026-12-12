@@ -135,7 +135,7 @@ impl Shape {
     ```
      */
     pub fn new(contours: Vec<Contour>) -> Result<Self, ShapeConstructorError<Vec<Contour>>> {
-        if contours.len() == 0 {
+        if contours.is_empty() {
             return Err(ShapeConstructorError::EmptyVec);
         }
         for (idx, contour) in contours.iter().enumerate() {
@@ -190,7 +190,7 @@ impl Shape {
             });
         }
 
-        return Ok(this);
+        Ok(this)
     }
 
     /**
@@ -237,7 +237,7 @@ impl Shape {
             });
         }
 
-        return Ok(Shape(vec![outer]));
+        Ok(Shape(vec![outer]))
     }
 
     /**
@@ -246,7 +246,7 @@ impl Shape {
     interpreted as "holes" (see [`Shape::holes`]).
      */
     pub fn contours(&self) -> &[Contour] {
-        return &self.0;
+        &self.0
     }
 
     /**
@@ -258,7 +258,7 @@ impl Shape {
         Safety: This function is safe since it is guaranteed during the Shape
         element construction that it contains at least the contour.
         */
-        return unsafe { self.0.get_unchecked(0) };
+        unsafe { self.0.get_unchecked(0) }
     }
 
     /**
@@ -285,7 +285,7 @@ impl Shape {
     ```
      */
     pub fn holes(&self) -> &[Contour] {
-        return &self.0[1..self.0.len()]; // Skip first element since it is the contour of the shape
+        &self.0[1..self.0.len()] // Skip first element since it is the contour of the shape
     }
 
     /**
@@ -427,7 +427,7 @@ impl Shape {
 
         self.0.push(hole);
 
-        return Ok(());
+        Ok(())
     }
 
     /**
@@ -472,7 +472,7 @@ impl Shape {
         if self.holes().len() > index {
             return Some(self.0.swap_remove(index + 1));
         }
-        return None;
+        None
     }
 
     /**
@@ -487,7 +487,7 @@ impl Shape {
         &self,
         polygonizer: crate::composite::Polygonizer,
     ) -> planar_convex_hull::ConvexHullIter {
-        return self.contour().convex_hull(polygonizer);
+        self.contour().convex_hull(polygonizer)
     }
 }
 
@@ -508,36 +508,34 @@ impl WithContext for Shape {}
 impl Composite for Shape {
     fn segment(&self, key: SegmentKey) -> Option<&crate::segment::Segment> {
         let contour = self.0.get(key.contour_idx)?;
-        return contour.segment(key);
+        contour.segment(key)
     }
 
     fn num_segments(&self) -> usize {
-        return self.0.iter().map(Composite::num_segments).sum();
+        self.0.iter().map(Composite::num_segments).sum()
     }
 
     fn centroid(&self) -> [f64; 2] {
-        return CentroidData::from(self).into();
+        CentroidData::from(self).into()
     }
 
-    fn iter<'a>(&'a self) -> impl Iterator<Item = (SegmentKey, &'a crate::segment::Segment)> {
-        return self.0.iter().enumerate().flat_map(|(i, c)| {
+    fn iter(&self) -> impl Iterator<Item = (SegmentKey, &crate::segment::Segment)> {
+        self.0.iter().enumerate().flat_map(|(i, c)| {
             c.iter().map(move |(mut k, s)| {
                 k.contour_idx = i;
-                return (k, s);
+                (k, s)
             })
-        });
+        })
     }
 
     #[cfg(feature = "rayon")]
-    fn par_iter<'a>(
-        &'a self,
-    ) -> impl ParallelIterator<Item = (SegmentKey, &'a crate::segment::Segment)> {
-        return self.0.par_iter().enumerate().flat_map(|(i, c)| {
+    fn par_iter(&self) -> impl ParallelIterator<Item = (SegmentKey, &crate::segment::Segment)> {
+        self.0.par_iter().enumerate().flat_map(|(i, c)| {
             c.par_iter().map(move |(mut k, s)| {
                 k.contour_idx = i;
-                return (k, s);
+                (k, s)
             })
-        });
+        })
     }
 
     fn contains<'a, T: Into<GeometryRef<'a>>>(&self, other: T) -> Result<Contained, NotContained> {
@@ -675,12 +673,12 @@ impl<'c> Composite for Context<'c, Shape> {
         self.inner.segment(key)
     }
 
-    fn iter<'a>(&'a self) -> impl Iterator<Item = (SegmentKey, &'a Segment)> {
+    fn iter(&self) -> impl Iterator<Item = (SegmentKey, &Segment)> {
         self.inner.iter()
     }
 
     #[cfg(feature = "rayon")]
-    fn par_iter<'a>(&'a self) -> impl ParallelIterator<Item = (SegmentKey, &'a Segment)> {
+    fn par_iter(&self) -> impl ParallelIterator<Item = (SegmentKey, &Segment)> {
         self.inner.par_iter()
     }
 
@@ -908,7 +906,7 @@ impl CompositeWithTol for Shape {
                     .contours()
                     .iter()
                     .enumerate()
-                    .map(move |(idx_2, contour_2)| {
+                    .flat_map(move |(idx_2, contour_2)| {
                         contour_1
                             .intersections_contour_tol(contour_2, epsilon, max_relative)
                             .map(move |i| Intersection {
@@ -923,7 +921,6 @@ impl CompositeWithTol for Shape {
                                 },
                             })
                     })
-                    .flatten()
             })
     }
 
@@ -987,7 +984,7 @@ impl CompositeWithTol for Shape {
                     }
                 }
             }
-            return None;
+            None
         };
         match crate::execution::dispatch!(
             in_parallel,
@@ -1011,18 +1008,18 @@ impl CompositeWithTol for Shape {
             if i == 0 {
                 // Special handling of outer contour
                 if let Err(noc) =
-                    c.contains_segment_tol(segment.clone(), epsilon, max_relative, in_parallel)
+                    c.contains_segment_tol(segment, epsilon, max_relative, in_parallel)
                 {
                     return Some(noc);
                 }
             } else {
-                if let Ok(_) =
-                    c.covers_segment_tol(segment.clone(), epsilon, max_relative, in_parallel)
+                if c.covers_segment_tol(segment, epsilon, max_relative, in_parallel)
+                    .is_ok()
                 {
                     return Some(NotContained::InsideHole(i));
                 }
             }
-            return None;
+            None
         };
         match crate::execution::dispatch!(
             in_parallel,
@@ -1085,11 +1082,13 @@ impl CompositeWithTol for Shape {
                     return Some(noc);
                 }
             } else {
-                if let Ok(_) = c.contains_point_tol(point, epsilon, max_relative, in_parallel) {
+                if c.contains_point_tol(point, epsilon, max_relative, in_parallel)
+                    .is_ok()
+                {
                     return Some(NotCovered::InsideHole(i));
                 }
             }
-            return None;
+            None
         };
         match crate::execution::dispatch!(
             in_parallel,
@@ -1110,22 +1109,19 @@ impl CompositeWithTol for Shape {
     ) -> Result<Covered, NotCovered> {
         let segment: SegmentRef = segment.into();
 
-        let result = self.contour().covers_segment_tol(
-            segment.clone(),
-            epsilon,
-            max_relative,
-            in_parallel,
-        )?;
+        let result =
+            self.contour()
+                .covers_segment_tol(segment, epsilon, max_relative, in_parallel)?;
 
         for (i, hole) in self.holes().iter().enumerate() {
             if hole
-                .contains_any_segment_tol(segment.clone(), epsilon, max_relative, in_parallel)
+                .contains_any_segment_tol(segment, epsilon, max_relative, in_parallel)
                 .is_ok()
             {
                 return Err(NotCovered::InsideHole(i));
             }
         }
-        return Ok(result);
+        Ok(result)
     }
 
     fn contains_any_segment_tol<'a, T: Into<SegmentRef<'a>>>(
@@ -1140,21 +1136,18 @@ impl CompositeWithTol for Shape {
         The segment overlaps the shape if it overlaps the outer contour and is
         not contained in one of the shape's holes
          */
-        let overlaps = self.contour().contains_any_segment_tol(
-            segment.clone(),
-            epsilon,
-            max_relative,
-            in_parallel,
-        )?;
+        let overlaps =
+            self.contour()
+                .contains_any_segment_tol(segment, epsilon, max_relative, in_parallel)?;
 
         let find = |(i, hole): (usize, &Contour)| {
             if hole
-                .covers_segment_tol(segment.clone(), epsilon, max_relative, in_parallel)
+                .covers_segment_tol(segment, epsilon, max_relative, in_parallel)
                 .is_ok()
             {
                 return Some(i);
             }
-            return None;
+            None
         };
         if let Some(i) = crate::execution::dispatch!(
             in_parallel,
@@ -1164,7 +1157,7 @@ impl CompositeWithTol for Shape {
             return Err(NoOverlap::InsideHole(i));
         }
 
-        return Ok(overlaps);
+        Ok(overlaps)
     }
 
     fn contains_any_contour_tol(
@@ -1187,7 +1180,7 @@ impl CompositeWithTol for Shape {
             {
                 return Some(i);
             }
-            return None;
+            None
         };
         if let Some(i) = crate::execution::dispatch!(
             in_parallel,
@@ -1197,7 +1190,7 @@ impl CompositeWithTol for Shape {
             return Err(NoOverlap::InsideHole(i));
         }
 
-        return Ok(overlaps);
+        Ok(overlaps)
     }
 
     fn contains_any_shape_tol(
@@ -1224,7 +1217,7 @@ impl CompositeWithTol for Shape {
                 in_parallel,
             );
         }
-        return Err(NoOverlap::NoPointContained);
+        Err(NoOverlap::NoPointContained)
     }
 
     fn contains_any_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1309,7 +1302,7 @@ impl TryFrom<Contour> for Shape {
     type Error = ShapeConstructorError<Vec<Contour>>;
 
     fn try_from(value: Contour) -> Result<Self, Self::Error> {
-        return Shape::new(vec![value]);
+        Shape::new(vec![value])
     }
 }
 
@@ -1317,7 +1310,7 @@ impl TryFrom<Polysegment> for Shape {
     type Error = ShapeConstructorError<Vec<Contour>>;
 
     fn try_from(value: Polysegment) -> Result<Self, Self::Error> {
-        return Shape::new(vec![value.into()]);
+        Shape::new(vec![value.into()])
     }
 }
 
@@ -1325,7 +1318,7 @@ crate::execution::impl_transformation!(Shape);
 
 impl ToBoundingBox for Shape {
     fn bounding_box(&self) -> BoundingBox {
-        return self.contour().bounding_box();
+        self.contour().bounding_box()
     }
 }
 
@@ -1356,6 +1349,6 @@ impl From<&Shape> for CentroidData {
 
 impl From<Shape> for Vec<Contour> {
     fn from(value: Shape) -> Self {
-        return value.0;
+        value.0
     }
 }

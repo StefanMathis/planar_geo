@@ -28,23 +28,24 @@ these cases in its variants.
 This enum is usually created by one of the intersection functions of the
 [`Primitive`] trait. It offers the following trait implementations:
 - The [`std::ops::Index`] trait for treating this enum as an
-array of length 0, 1 or 2 (depending on the variant).
+  array of length 0, 1 or 2 (depending on the variant).
 - The [`IntoIterator`] trait to iterate over all intersection points `[f64; 2]`.
 - The [`PartialEq`] trait to compare intersections. The order
-of elements in the [`PrimitiveIntersections::Two`] variant does not matter:
-```
-use planar_geo::primitive::PrimitiveIntersections;
+  of elements in the [`PrimitiveIntersections::Two`] variant does not matter:
 
-assert_eq!(
-    PrimitiveIntersections::Two([[0.0, 0.0], [1.0, 1.0]]),
-    PrimitiveIntersections::Two([[1.0, 1.0], [0.0, 0.0]])
-)
-```
+  ```
+  use planar_geo::primitive::PrimitiveIntersections;
+
+  assert_eq!(
+      PrimitiveIntersections::Two([[0.0, 0.0], [1.0, 1.0]]),
+      PrimitiveIntersections::Two([[1.0, 1.0], [0.0, 0.0]])
+  )
+  ```
 - The [`AbsDiffEq`](approxim::AbsDiffEq), [`RelativeEq`] and
-[`UlpsEq`](approxim::UlpsEq) traits from the [approxim] crate to allow for
-approximate equality comparison. This should generally be preferred over
-comparing for exact equality via the [`PartialEq`] trait when dealing with
-floating point values.
+  [`UlpsEq`](approxim::UlpsEq) traits from the [approxim] crate to allow for
+  approximate equality comparison. This should generally be preferred over
+  comparing for exact equality via the [`PartialEq`] trait when dealing with
+  floating point values.
  */
 #[derive(Clone, Copy, Debug)]
 pub enum PrimitiveIntersections {
@@ -78,10 +79,10 @@ impl IntoIterator for PrimitiveIntersections {
             PrimitiveIntersections::One(i) => [Some(i), None],
             PrimitiveIntersections::Two(ai) => [Some(ai[0]), Some(ai[1])],
         };
-        return PrimitiveIntersectionsIntoIter {
+        PrimitiveIntersectionsIntoIter {
             intersections,
             counter: 0,
-        };
+        }
     }
 }
 
@@ -157,7 +158,7 @@ impl Iterator for PrimitiveIntersectionsIntoIter {
     fn next(&mut self) -> Option<Self::Item> {
         let i = self.intersections.get_mut(self.counter)?.take()?;
         self.counter += 1;
-        return Some(i);
+        Some(i)
     }
 }
 
@@ -184,19 +185,19 @@ impl PrimitiveIntersections {
     ```
      */
     pub fn iter(&self) -> PrimitiveIntersectionsIter<'_> {
-        return PrimitiveIntersectionsIter {
+        PrimitiveIntersectionsIter {
             intersections: self,
             counter: 0,
-        };
+        }
     }
 
     /**
     Returns a reference to the intersection at the given index:
     - If `self` is [`PrimitiveIntersections::Zero`], any index returns [`None`].
     - If `self` is [`PrimitiveIntersections::One`], index 0 returns the
-    contained intersection, all other indices return [`None`].
+      contained intersection, all other indices return [`None`].
     - If `self` is [`PrimitiveIntersections::Two`], indices 0 and 1 return the
-    respective intersection, all other indices return [`None`].
+      respective intersection, all other indices return [`None`].
 
     # Examples
 
@@ -222,9 +223,9 @@ impl PrimitiveIntersections {
             PrimitiveIntersections::Zero => None,
             PrimitiveIntersections::One(i) => {
                 if index == 0 {
-                    return Some(i);
+                    Some(i)
                 } else {
-                    return None;
+                    None
                 }
             }
             PrimitiveIntersections::Two(i) => i.get(index),
@@ -239,9 +240,9 @@ impl PrimitiveIntersections {
             PrimitiveIntersections::Zero => None,
             PrimitiveIntersections::One(i) => {
                 if index == 0 {
-                    return Some(i);
+                    Some(i)
                 } else {
-                    return None;
+                    None
                 }
             }
             PrimitiveIntersections::Two(ai) => ai.get_mut(index),
@@ -269,6 +270,11 @@ impl PrimitiveIntersections {
         }
     }
 
+    /// Returns `true` if there are no intersection points.
+    pub fn is_empty(&self) -> bool {
+        matches!(self, Self::Zero)
+    }
+
     /**
     Tries to add another intersection to [`PrimitiveIntersections`].
 
@@ -279,15 +285,13 @@ impl PrimitiveIntersections {
         match self {
             PrimitiveIntersections::Zero => {
                 *self = PrimitiveIntersections::One(intersection);
-                return true;
+                true
             }
             PrimitiveIntersections::One(i) => {
                 *self = PrimitiveIntersections::Two([*i, intersection]);
-                return true;
+                true
             }
-            PrimitiveIntersections::Two(_) => {
-                return false;
-            }
+            PrimitiveIntersections::Two(_) => false,
         }
     }
 }
@@ -306,13 +310,13 @@ impl<'a> Iterator for PrimitiveIntersectionsIter<'a> {
 
     fn next(&mut self) -> Option<Self::Item> {
         match self.intersections {
-            PrimitiveIntersections::Zero => return None,
+            PrimitiveIntersections::Zero => None,
             PrimitiveIntersections::One(i) => {
                 if self.counter == 0 {
                     self.counter += 1;
                     Some(i)
                 } else {
-                    return None;
+                    None
                 }
             }
             PrimitiveIntersections::Two(ai) => {
@@ -322,7 +326,7 @@ impl<'a> Iterator for PrimitiveIntersectionsIter<'a> {
                     _ => return None,
                 };
                 self.counter += 1;
-                return Some(i);
+                Some(i)
             }
         }
     }
@@ -600,49 +604,39 @@ pub(crate) trait PrimitiveWithTol: Primitive {
                 if let GeometryRef::Point(pt_other) = geo_other {
                     return this.covers_point_tol(pt_other, epsilon, max_relative);
                 }
-                return false;
+                false
             }
             GeometryRef::BoundingBox(this) => {
                 let bb_other = bounding_box::BoundingBox::from(&geo_other);
-                return this.approx_covers(&bb_other, epsilon);
+                this.approx_covers(&bb_other, epsilon)
             }
             GeometryRef::ArcSegment(this) => match geo_other {
-                GeometryRef::Point(o) => {
-                    return this.covers_point_tol(o, epsilon, max_relative);
-                }
-                GeometryRef::ArcSegment(o) => {
-                    return this.covers_arc_segment_tol(o, epsilon, max_relative);
-                }
+                GeometryRef::Point(o) => this.covers_point_tol(o, epsilon, max_relative),
+                GeometryRef::ArcSegment(o) => this.covers_arc_segment_tol(o, epsilon, max_relative),
                 GeometryRef::Segment(segment) => match segment {
-                    Segment::LineSegment(_) => return false,
-                    Segment::ArcSegment(o) => {
-                        return this.covers_arc_segment_tol(o, epsilon, max_relative);
-                    }
+                    Segment::LineSegment(_) => false,
+                    Segment::ArcSegment(o) => this.covers_arc_segment_tol(o, epsilon, max_relative),
                 },
-                _ => return false,
+                _ => false,
             },
             GeometryRef::LineSegment(this) => match geo_other {
-                GeometryRef::Point(o) => {
-                    return this.covers_point_tol(o, epsilon, max_relative);
-                }
+                GeometryRef::Point(o) => this.covers_point_tol(o, epsilon, max_relative),
                 GeometryRef::LineSegment(o) => {
-                    return this.covers_line_segment_tol(o, epsilon, max_relative);
+                    this.covers_line_segment_tol(o, epsilon, max_relative)
                 }
                 GeometryRef::Segment(segment) => match segment {
                     Segment::LineSegment(o) => {
-                        return this.covers_line_segment_tol(o, epsilon, max_relative);
+                        this.covers_line_segment_tol(o, epsilon, max_relative)
                     }
-                    Segment::ArcSegment(_) => return false,
+                    Segment::ArcSegment(_) => false,
                 },
-                _ => return false,
+                _ => false,
             },
             GeometryRef::Line(this) => match geo_other {
-                GeometryRef::Point(o) => return this.covers_point_tol(o, epsilon, max_relative),
-                GeometryRef::Line(o) => {
-                    return this.covers_line_tol(o, epsilon, max_relative);
-                }
+                GeometryRef::Point(o) => this.covers_point_tol(o, epsilon, max_relative),
+                GeometryRef::Line(o) => this.covers_line_tol(o, epsilon, max_relative),
                 GeometryRef::LineSegment(o) => {
-                    return this.covers_line_segment_tol(o, epsilon, max_relative);
+                    this.covers_line_segment_tol(o, epsilon, max_relative)
                 }
                 GeometryRef::BoundingBox(o) => {
                     let c = crate::contour::Contour::from(o);
@@ -656,38 +650,34 @@ pub(crate) trait PrimitiveWithTol: Primitive {
                     }
                 }),
                 GeometryRef::Contour(o) => self.covers_tol(o.polysegment(), epsilon, max_relative),
-                _ => return false,
+                _ => false,
             },
             GeometryRef::Segment(segment) => match segment {
                 Segment::LineSegment(this) => match geo_other {
-                    GeometryRef::Point(o) => {
-                        return this.covers_point_tol(o, epsilon, max_relative);
-                    }
+                    GeometryRef::Point(o) => this.covers_point_tol(o, epsilon, max_relative),
                     GeometryRef::LineSegment(ls_other) => {
-                        return this.covers_line_segment_tol(ls_other, epsilon, max_relative);
+                        this.covers_line_segment_tol(ls_other, epsilon, max_relative)
                     }
                     GeometryRef::Segment(segment) => match segment {
                         Segment::LineSegment(ls_other) => {
-                            return this.covers_line_segment_tol(ls_other, epsilon, max_relative);
+                            this.covers_line_segment_tol(ls_other, epsilon, max_relative)
                         }
-                        Segment::ArcSegment(_) => return false,
+                        Segment::ArcSegment(_) => false,
                     },
-                    _ => return false,
+                    _ => false,
                 },
                 Segment::ArcSegment(this) => match geo_other {
-                    GeometryRef::Point(o) => {
-                        return this.covers_point_tol(o, epsilon, max_relative);
-                    }
+                    GeometryRef::Point(o) => this.covers_point_tol(o, epsilon, max_relative),
                     GeometryRef::ArcSegment(as_other) => {
-                        return this.covers_arc_segment_tol(as_other, epsilon, max_relative);
+                        this.covers_arc_segment_tol(as_other, epsilon, max_relative)
                     }
                     GeometryRef::Segment(segment) => match segment {
-                        Segment::LineSegment(_) => return false,
+                        Segment::LineSegment(_) => false,
                         Segment::ArcSegment(as_other) => {
-                            return this.covers_arc_segment_tol(as_other, epsilon, max_relative);
+                            this.covers_arc_segment_tol(as_other, epsilon, max_relative)
                         }
                     },
-                    _ => return false,
+                    _ => false,
                 },
             },
             _ => false, // Won't be reached anyway, since self is a primitive
@@ -703,7 +693,7 @@ pub(crate) trait PrimitiveWithTol: Primitive {
         if self.covers_point_tol(point, epsilon, max_relative) {
             return PrimitiveIntersections::One(*point);
         }
-        return PrimitiveIntersections::Zero;
+        PrimitiveIntersections::Zero
     }
 
     fn intersections_line_tol(
@@ -827,13 +817,13 @@ impl<'c> Primitive for Context<'c, [f64; 2]> {
         T: Into<GeometryRef<'a>>,
     {
         let geo_ref: GeometryRef<'_> = self.inner.into();
-        return geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel);
+        geo_ref.intersections_tol(other, self.epsilon, self.max_relative, self.in_parallel)
     }
 }
 
 impl PrimitiveWithTol for [f64; 2] {
     fn covers_point_tol(&self, point: &[f64; 2], epsilon: f64, max_relative: f64) -> bool {
-        return self.relative_eq(&point, epsilon, max_relative);
+        self.relative_eq(point, epsilon, max_relative)
     }
 
     fn covers_arc_segment_tol(
@@ -842,7 +832,7 @@ impl PrimitiveWithTol for [f64; 2] {
         _epsilon: f64,
         _max_relative: f64,
     ) -> bool {
-        return false;
+        false
     }
 
     fn covers_line_segment_tol(
@@ -851,11 +841,11 @@ impl PrimitiveWithTol for [f64; 2] {
         _epsilon: f64,
         _max_relative: f64,
     ) -> bool {
-        return false;
+        false
     }
 
     fn covers_line_tol(&self, _line: &Line, _epsilon: f64, _max_relative: f64) -> bool {
-        return false;
+        false
     }
 
     fn intersections_line_tol(

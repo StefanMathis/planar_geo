@@ -1,13 +1,17 @@
 use cairo_viewport::{SideLength, Viewport};
 use planar_geo::prelude::*;
 
+type DrawFn = Box<dyn FnOnce(&cairo::Context) -> Result<(), cairo::Error>>;
+
 #[test]
 fn test_text_placement() {
-    fn create_fn() -> Box<dyn FnOnce(&cairo::Context) -> Result<(), cairo::Error>> {
-        let mut style = Style::default();
-        style.line_color = Color::new(1.0, 0.5, 0.5, 1.0);
-        style.background_color = Color::new(0.0, 0.0, 0.0, 0.0);
-        style.line_width = 2.0;
+    fn create_fn() -> DrawFn {
+        let mut style = Style {
+            line_color: Color::new(1.0, 0.5, 0.5, 1.0),
+            background_color: Color::new(0.0, 0.0, 0.0, 0.0),
+            line_width: 2.0,
+            ..Default::default()
+        };
         let mut txt = Text {
             text: "Center".into(),
             anchor: Anchor::Center,
@@ -88,9 +92,9 @@ fn test_text_placement() {
                 txt.draw(cr)?;
             }
 
-            return Ok(());
+            Ok(())
         };
-        return Box::new(drawing_fn);
+        Box::new(drawing_fn)
     }
 
     let view =
@@ -111,10 +115,12 @@ fn test_text_placement() {
 
 #[test]
 fn test_anchor_offset_scaling() {
-    fn create_fn() -> Box<dyn FnOnce(&cairo::Context) -> Result<(), cairo::Error>> {
-        let mut style = Style::default();
-        style.line_color = Color::new(1.0, 0.5, 0.5, 1.0);
-        style.line_width = 2.0;
+    fn create_fn() -> DrawFn {
+        let mut style = Style {
+            line_color: Color::new(1.0, 0.5, 0.5, 1.0),
+            line_width: 2.0,
+            ..Default::default()
+        };
 
         let mut contour: Contour =
             Polysegment::from_points(&[[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]).into();
@@ -150,9 +156,9 @@ fn test_anchor_offset_scaling() {
             contour.translate([1.0, 0.0]);
             contour.draw(&style, cr)?;
 
-            return Ok(());
+            Ok(())
         };
-        return Box::new(drawing_fn);
+        Box::new(drawing_fn)
     }
 
     let mut view =
@@ -203,12 +209,14 @@ fn test_compare_text_vs_drawable_from_text() {
 
     // Draw a box as reference
     let rect = Contour::rectangle([0.1, 0.1], [0.4, 0.4]);
-    let mut rect_style = Style::default();
-    rect_style.background_color = Color {
-        r: 0.9,
-        g: 0.9,
-        b: 0.9,
-        a: 1.0,
+    let rect_style = Style {
+        background_color: Color {
+            r: 0.9,
+            g: 0.9,
+            b: 0.9,
+            a: 1.0,
+        },
+        ..Default::default()
     };
 
     // Draw text directly

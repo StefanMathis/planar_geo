@@ -1,5 +1,5 @@
 use approxim::assert_abs_diff_eq;
-use std::f64::consts::{FRAC_PI_2, PI, SQRT_2, TAU};
+use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI, SQRT_2, TAU};
 
 use planar_geo::prelude::*;
 
@@ -220,8 +220,8 @@ fn test_arc_arc_intersection() {
         let arc1 = ArcSegment::from_center_radius_start_sweep_angle(
             [50.0, 50.00000000000001],
             50.0,
-            3.141592653589793,
-            1.5707963267948966,
+            PI,
+            FRAC_PI_2,
         )
         .unwrap();
         let arc2 = ArcSegment::from_center_radius_start_sweep_angle(
@@ -273,7 +273,7 @@ fn test_line_segment_arc_intersection() {
             [0.5000000000000001, 0.5000000000000002],
             0.5000000000000002,
             4.71238898038469,
-            1.5707963267948966,
+            FRAC_PI_2,
         )
         .unwrap()
         .into();
@@ -287,14 +287,10 @@ fn test_line_segment_arc_intersection() {
         );
     }
     {
-        let arc: Segment = ArcSegment::from_center_radius_start_sweep_angle(
-            [0.0, 0.0],
-            20.0,
-            0.0,
-            6.283185307179586,
-        )
-        .unwrap()
-        .into();
+        let arc: Segment =
+            ArcSegment::from_center_radius_start_sweep_angle([0.0, 0.0], 20.0, 0.0, TAU)
+                .unwrap()
+                .into();
         let line: Segment = LineSegment::new(
             [-21.0, -0.9999923706054688],
             [0.055555555555542924, -0.9999923706054688],
@@ -321,8 +317,8 @@ fn test_arc_line_intersection() {
         let arc = ArcSegment::from_center_radius_start_sweep_angle(
             [50.0, 50.00000000000001],
             50.0,
-            3.141592653589793,
-            1.5707963267948966,
+            PI,
+            FRAC_PI_2,
         )
         .unwrap();
         let line = Line::new(79.9999999999994, -51.715728752538, 4668.629150101501);
@@ -427,9 +423,9 @@ fn test_polygonize_number_segments() {
     let pts: Vec<[f64; 2]> = arc.polygonize(option).collect();
     assert_eq!(pts.len(), 4);
     assert_abs_diff_eq!(&pts[0], &[1.0, 0.0], epsilon = 1e-6);
-    assert_abs_diff_eq!(&pts[1], &[0.7071067, 0.7071067], epsilon = 1e-6);
+    assert_abs_diff_eq!(&pts[1], &[FRAC_1_SQRT_2, FRAC_1_SQRT_2], epsilon = 1e-6);
     assert_abs_diff_eq!(&pts[2], &[0.0, 1.0], epsilon = 1e-6);
-    assert_abs_diff_eq!(&pts[3], &[-0.707106, 0.707106], epsilon = 1e-6);
+    assert_abs_diff_eq!(&pts[3], &[-FRAC_1_SQRT_2, FRAC_1_SQRT_2], epsilon = 1e-6);
 }
 
 #[test]
@@ -943,11 +939,11 @@ fn test_covers_angle() {
             [0.0019999999999999996, 0.002749999999999999],
             0.001999999999999999,
             4.71238898038469,
-            1.5707963267948966,
+            FRAC_PI_2,
         )
         .unwrap();
-        assert!(arc.covers_angle(TAU - 1.5707963267948966));
-        assert!(arc.covers_angle(-1.5707963267948966));
+        assert!(arc.covers_angle(TAU - FRAC_PI_2));
+        assert!(arc.covers_angle(-FRAC_PI_2));
     }
 }
 

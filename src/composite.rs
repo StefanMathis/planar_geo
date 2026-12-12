@@ -80,20 +80,20 @@ impl SegmentKey {
     Returns a new [`SegmentKey`] instance from its components.
      */
     pub fn new(contour_idx: usize, segment_idx: usize) -> Self {
-        return Self {
+        Self {
             contour_idx,
             segment_idx,
-        };
+        }
     }
 
     /**
     Returns a [`SegmentKey`] where [`SegmentKey::contour_idx`] is set to 0.
      */
     pub fn from_segment_idx(segment_idx: usize) -> Self {
-        return Self {
+        Self {
             contour_idx: 0,
             segment_idx,
-        };
+        }
     }
 }
 
@@ -140,7 +140,7 @@ assert_ne!(i1, i3);
 approxim::assert_abs_diff_ne!(i1, i3, epsilon = 0.5);
 ```
  */
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub struct Intersection {
     /// The intersection point itself.
     pub point: [f64; 2],
@@ -189,9 +189,9 @@ impl approxim::AbsDiffEq for Intersection {
     }
 
     fn abs_diff_eq(&self, other: &Self, epsilon: f64) -> bool {
-        return self.point.abs_diff_eq(&other.point, epsilon)
+        self.point.abs_diff_eq(&other.point, epsilon)
             && self.left == other.left
-            && self.right == other.right;
+            && self.right == other.right
     }
 }
 
@@ -201,9 +201,9 @@ impl approxim::RelativeEq for Intersection {
     }
 
     fn relative_eq(&self, other: &Self, epsilon: f64, max_relative: f64) -> bool {
-        return self.point.relative_eq(&other.point, epsilon, max_relative)
+        self.point.relative_eq(&other.point, epsilon, max_relative)
             && self.left == other.left
-            && self.right == other.right;
+            && self.right == other.right
     }
 }
 
@@ -213,19 +213,9 @@ impl approxim::UlpsEq for Intersection {
     }
 
     fn ulps_eq(&self, other: &Self, epsilon: f64, max_ulps: u32) -> bool {
-        return self.point.ulps_eq(&other.point, epsilon, max_ulps)
+        self.point.ulps_eq(&other.point, epsilon, max_ulps)
             && self.left == other.left
-            && self.right == other.right;
-    }
-}
-
-impl Default for Intersection {
-    fn default() -> Self {
-        Self {
-            point: Default::default(),
-            left: Default::default(),
-            right: Default::default(),
-        }
+            && self.right == other.right
     }
 }
 
@@ -426,7 +416,7 @@ impl Overlap {
             Overlap::Covers { self_covers_other } => Overlap::Covers {
                 self_covers_other: !self_covers_other,
             },
-            _ => return self,
+            _ => self,
         }
     }
 }
@@ -486,7 +476,7 @@ The following methods are available:
 - [`Composite::centroid`] for finding the center of mass / centroid,
 - [`Composite::num_segments`] for reading out the number of segments and
 - [`Composite::segment`] for retrieving a reference to a particular segment with
-a [`SegmentKey`].
+  a [`SegmentKey`].
 
 # Containment and coverage
 
@@ -616,14 +606,14 @@ pub trait Composite: crate::private::Sealed + Sync {
     If `self` is a [`Shape`], the segments of the outer contour are returned
     first, followed by those of the holes (in insertion order)
      */
-    fn iter<'a>(&'a self) -> impl Iterator<Item = (SegmentKey, &'a Segment)>;
+    fn iter(&self) -> impl Iterator<Item = (SegmentKey, &Segment)>;
 
     /**
     Returns a parallel iterator over all segments of `self` and their keys in
     arbitrary order.
      */
     #[cfg(feature = "rayon")]
-    fn par_iter<'a>(&'a self) -> impl ParallelIterator<Item = (SegmentKey, &'a Segment)>;
+    fn par_iter(&self) -> impl ParallelIterator<Item = (SegmentKey, &Segment)>;
 
     /**
     Returns the number of segments in the composite type.
@@ -1285,9 +1275,9 @@ pub(crate) trait CompositeWithTol: Composite {
         max_relative: f64,
         in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        let find = |s| match self.contains_segment_tol(s, epsilon, max_relative, in_parallel) {
-            Ok(_) => None,
-            Err(err) => Some(err),
+        let find = |s| {
+            self.contains_segment_tol(s, epsilon, max_relative, in_parallel)
+                .err()
         };
         if let Some(err) = crate::execution::dispatch!(
             in_parallel,
@@ -1296,7 +1286,7 @@ pub(crate) trait CompositeWithTol: Composite {
         ) {
             return Err(err);
         }
-        return Ok(Contained::Inside);
+        Ok(Contained::Inside)
     }
 
     fn contains_contour_tol(
@@ -1306,12 +1296,7 @@ pub(crate) trait CompositeWithTol: Composite {
         max_relative: f64,
         in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        return self.contains_polysegment_tol(
-            contour.polysegment(),
-            epsilon,
-            max_relative,
-            in_parallel,
-        );
+        self.contains_polysegment_tol(contour.polysegment(), epsilon, max_relative, in_parallel)
     }
 
     fn contains_shape_tol(
@@ -1321,7 +1306,7 @@ pub(crate) trait CompositeWithTol: Composite {
         max_relative: f64,
         in_parallel: bool,
     ) -> Result<Contained, NotContained> {
-        return self.contains_contour_tol(shape.contour(), epsilon, max_relative, in_parallel);
+        self.contains_contour_tol(shape.contour(), epsilon, max_relative, in_parallel)
     }
 
     fn contains_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1382,7 +1367,7 @@ pub(crate) trait CompositeWithTol: Composite {
             polysegment.segments_par().enumerate().find_map_first(find),
         );
 
-        return hit.ok_or(NoOverlap::NoPointContained);
+        hit.ok_or(NoOverlap::NoPointContained)
     }
 
     fn contains_any_contour_tol(
@@ -1451,12 +1436,10 @@ pub(crate) trait CompositeWithTol: Composite {
                 .skip(1)
                 .find_map_first(find),
         ) {
-            Some(i) => {
-                return Err(NotCovered::SegmentNotCovered(SegmentKey::from_segment_idx(
-                    i,
-                )));
-            }
-            None => return Ok(first_cover),
+            Some(i) => Err(NotCovered::SegmentNotCovered(SegmentKey::from_segment_idx(
+                i,
+            ))),
+            None => Ok(first_cover),
         }
     }
 
@@ -1467,12 +1450,7 @@ pub(crate) trait CompositeWithTol: Composite {
         max_relative: f64,
         in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
-        return self.covers_polysegment_tol(
-            contour.polysegment(),
-            epsilon,
-            max_relative,
-            in_parallel,
-        );
+        self.covers_polysegment_tol(contour.polysegment(), epsilon, max_relative, in_parallel)
     }
 
     fn covers_shape_tol(
@@ -1482,7 +1460,7 @@ pub(crate) trait CompositeWithTol: Composite {
         max_relative: f64,
         in_parallel: bool,
     ) -> Result<Covered, NotCovered> {
-        return self.covers_contour_tol(shape.contour(), epsilon, max_relative, in_parallel);
+        self.covers_contour_tol(shape.contour(), epsilon, max_relative, in_parallel)
     }
 
     fn covers_tol<'a, T: Into<GeometryRef<'a>>>(
@@ -1499,18 +1477,16 @@ pub(crate) trait CompositeWithTol: Composite {
         epsilon: f64,
         max_relative: f64,
     ) -> impl Iterator<Item = Intersection> + 'a {
-        let point = point.clone();
-        self.iter()
-            .map(move |(k, s)| {
-                s.intersections_point_tol(&point, epsilon, max_relative)
-                    .into_iter()
-                    .map(move |point| Intersection {
-                        point,
-                        left: k,
-                        right: Default::default(),
-                    })
-            })
-            .flatten()
+        let point = *point;
+        self.iter().flat_map(move |(k, s)| {
+            s.intersections_point_tol(&point, epsilon, max_relative)
+                .into_iter()
+                .map(move |point| Intersection {
+                    point,
+                    left: k,
+                    right: Default::default(),
+                })
+        })
     }
 
     #[cfg(feature = "rayon")]
@@ -1520,7 +1496,7 @@ pub(crate) trait CompositeWithTol: Composite {
         epsilon: f64,
         max_relative: f64,
     ) -> impl ParallelIterator<Item = Intersection> + 'a {
-        let point = point.clone();
+        let point = *point;
         self.par_iter().flat_map_iter(move |(k, s)| {
             s.intersections_point_tol(&point, epsilon, max_relative)
                 .into_iter()
@@ -1538,17 +1514,15 @@ pub(crate) trait CompositeWithTol: Composite {
         epsilon: f64,
         max_relative: f64,
     ) -> impl Iterator<Item = Intersection> + 'a {
-        self.iter()
-            .map(move |(k, s)| {
-                s.intersections_line_tol(line, epsilon, max_relative)
-                    .into_iter()
-                    .map(move |point| Intersection {
-                        point,
-                        left: k,
-                        right: Default::default(),
-                    })
-            })
-            .flatten()
+        self.iter().flat_map(move |(k, s)| {
+            s.intersections_line_tol(line, epsilon, max_relative)
+                .into_iter()
+                .map(move |point| Intersection {
+                    point,
+                    left: k,
+                    right: Default::default(),
+                })
+        })
     }
 
     #[cfg(feature = "rayon")]
@@ -1579,17 +1553,15 @@ pub(crate) trait CompositeWithTol: Composite {
         T: Into<SegmentRef<'a>>,
     {
         let segment_ref: SegmentRef = segment.into();
-        self.iter()
-            .map(move |(k, s)| {
-                s.intersections_segment_tol(segment_ref, epsilon, max_relative)
-                    .into_iter()
-                    .map(move |point| Intersection {
-                        point,
-                        left: k,
-                        right: Default::default(),
-                    })
-            })
-            .flatten()
+        self.iter().flat_map(move |(k, s)| {
+            s.intersections_segment_tol(segment_ref, epsilon, max_relative)
+                .into_iter()
+                .map(move |point| Intersection {
+                    point,
+                    left: k,
+                    right: Default::default(),
+                })
+        })
     }
 
     #[cfg(feature = "rayon")]
@@ -1714,20 +1686,20 @@ impl Polygonizer {
         let segment: SegmentRef = segment.into();
         match self {
             Polygonizer::PerType { arc, line } => match segment {
-                SegmentRef::LineSegment(_) => return *line,
-                SegmentRef::ArcSegment(_) => return *arc,
+                SegmentRef::LineSegment(_) => *line,
+                SegmentRef::ArcSegment(_) => *arc,
             },
-            Polygonizer::Individual { default, map } => return *map.get(&index).unwrap_or(default),
-        };
+            Polygonizer::Individual { default, map } => *map.get(&index).unwrap_or(default),
+        }
     }
 }
 
 impl Default for Polygonizer {
     fn default() -> Self {
-        return Polygonizer::PerType {
+        Polygonizer::PerType {
             arc: SegmentPolygonizer::default(),
             line: SegmentPolygonizer::default(),
-        };
+        }
     }
 }
 
@@ -1755,13 +1727,13 @@ impl<'a> PointIterator<'a> {
 
             first_segment.polygonize(sub_polygonizer)
         });
-        return Self {
+        Self {
             polysegment,
             index: 0,
             skip_last_vertex,
             polygonizer,
             sub_iterator,
-        };
+        }
     }
 }
 
@@ -1769,7 +1741,7 @@ impl<'a> Iterator for PointIterator<'a> {
     type Item = [f64; 2];
     fn next(&mut self) -> Option<[f64; 2]> {
         match self.sub_iterator.as_mut()?.next() {
-            Some(pt) => return Some(pt),
+            Some(pt) => Some(pt),
             None => {
                 // Replace the sub-iterator with that of the next segment
                 self.index += 1;
@@ -1794,7 +1766,7 @@ impl<'a> Iterator for PointIterator<'a> {
                 }
 
                 self.sub_iterator = Some(sub_iterator);
-                return self.next();
+                self.next()
             }
         }
     }

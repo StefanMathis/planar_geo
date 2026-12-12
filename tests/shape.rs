@@ -380,7 +380,7 @@ fn test_intersection_with_polysegment() {
                 return true;
             }
         }
-        return false;
+        false
     }
 
     for slice in [intersections_sc.as_slice(), intersections_cs.as_slice()].into_iter() {
@@ -486,7 +486,7 @@ fn test_intersection_with_polysegment() {
         assert_eq!(intersections.len(), 4);
 
         approxim::assert_abs_diff_eq!(
-            intersections.get(0),
+            intersections.first(),
             Some(&Intersection {
                 point: [1.0, 0.5],
                 left: SegmentKey::from_segment_idx(1),

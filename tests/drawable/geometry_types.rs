@@ -7,10 +7,12 @@ use planar_geo::prelude::*;
 #[test]
 fn test_segment_line() {
     let line: Segment = LineSegment::new([0.0, 0.0], [1.0, 0.0]).unwrap().into();
-    let mut style = Style::default();
-    style.line_color = Color::new(0.0, 0.0, 0.0, 1.0);
-    style.line_width = 3.0;
-    style.line_style = LineStyle::Solid;
+    let style = Style {
+        line_color: Color::new(0.0, 0.0, 0.0, 1.0),
+        line_width: 3.0,
+        line_style: LineStyle::Solid,
+        ..Default::default()
+    };
 
     let view = Viewport::from_bounding_box(
         &BoundingBox::new(-0.1, 1.1, -0.5, 0.5),
@@ -25,7 +27,7 @@ fn test_segment_line() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 line.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -40,10 +42,12 @@ fn test_segment_arc() {
             .unwrap()
             .into();
 
-    let mut style = Style::default();
-    style.line_color = Color::new(0.0, 0.0, 0.0, 1.0);
-    style.line_width = 3.0;
-    style.line_style = LineStyle::Solid;
+    let style = Style {
+        line_color: Color::new(0.0, 0.0, 0.0, 1.0),
+        line_width: 3.0,
+        line_style: LineStyle::Solid,
+        ..Default::default()
+    };
 
     let view = Viewport::from_bounding_box(
         &BoundingBox::new(-0.1, 1.1, -0.1, 1.1),
@@ -58,7 +62,7 @@ fn test_segment_arc() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 line.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -95,7 +99,7 @@ fn test_text() {
                 text.draw(cr)?;
                 text.anchor = Anchor::BottomRight;
                 text.draw(cr)?;
-                return Ok(());
+                Ok(())
             },
             0.8
         )
@@ -112,7 +116,7 @@ fn test_text() {
                     cr.set_source_rgb(1.0, 1.0, 1.0);
                     cr.paint()?;
                     text.draw(cr)?;
-                    return Ok(());
+                    Ok(())
                 },
                 0.9
             )
@@ -135,7 +139,7 @@ fn test_text() {
                 text.draw(cr)?;
                 text.anchor = Anchor::Bottom;
                 text.draw(cr)?;
-                return Ok(());
+                Ok(())
             },
             0.85
         )
@@ -171,7 +175,7 @@ fn test_scaled_text() {
                 text.draw(cr)?;
                 text.anchor = Anchor::BottomRight;
                 text.draw(cr)?;
-                return Ok(());
+                Ok(())
             },
             0.9
         )
@@ -194,7 +198,7 @@ fn test_scaled_text() {
                 text.draw(cr)?;
                 text.anchor = Anchor::BottomRight;
                 text.draw(cr)?;
-                return Ok(());
+                Ok(())
             },
             0.9
         )
@@ -253,7 +257,7 @@ fn test_shape_and_text_separated() {
                 cr.paint()?;
                 shape.draw(&style, cr)?;
                 text.draw(cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -300,7 +304,7 @@ fn test_shape_scaled_text() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -316,7 +320,7 @@ fn test_shape_scaled_text() {
         Anchor::Center,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -329,7 +333,7 @@ fn test_shape_scaled_text() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -342,7 +346,7 @@ fn test_shape_scaled_text() {
         Anchor::Centroid,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -355,7 +359,7 @@ fn test_shape_scaled_text() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -368,7 +372,7 @@ fn test_shape_scaled_text() {
         Anchor::TopRight,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -381,7 +385,7 @@ fn test_shape_scaled_text() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -394,7 +398,7 @@ fn test_shape_scaled_text() {
         Anchor::Right,
         [0.0, 0.0],
         [-2.0, 2.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -407,7 +411,7 @@ fn test_shape_scaled_text() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -420,7 +424,7 @@ fn test_shape_scaled_text() {
         Anchor::Left,
         [0.0, 0.0],
         [0.0, 2.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -433,7 +437,7 @@ fn test_shape_scaled_text() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -446,7 +450,7 @@ fn test_shape_scaled_text() {
         Anchor::TopLeft,
         [0.0, 0.0],
         [5.0, 5.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -459,7 +463,7 @@ fn test_shape_scaled_text() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -472,7 +476,7 @@ fn test_shape_scaled_text() {
         Anchor::Bottom,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -485,7 +489,7 @@ fn test_shape_scaled_text() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -514,7 +518,7 @@ fn setup_rotated_text() -> (Shape, Style, Viewport) {
     );
     let shape = Shape::new(vec![polysegment.into()]).unwrap();
     let config = Viewport::from_bounded_entity(&shape, SideLength::Long(500));
-    return (shape, style, config);
+    (shape, style, config)
 }
 
 #[test]
@@ -528,7 +532,7 @@ fn test_rotated_text_center() {
         Anchor::Center,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -541,7 +545,7 @@ fn test_rotated_text_center() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -554,7 +558,7 @@ fn test_rotated_text_center() {
         Anchor::Center,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         std::f64::consts::PI / 4.0,
     )));
@@ -567,7 +571,7 @@ fn test_rotated_text_center() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -580,7 +584,7 @@ fn test_rotated_text_center() {
         Anchor::Center,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         std::f64::consts::FRAC_PI_2,
     )));
@@ -593,7 +597,7 @@ fn test_rotated_text_center() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -611,7 +615,7 @@ fn test_rotated_text_top_left() {
         Anchor::TopLeft,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -624,7 +628,7 @@ fn test_rotated_text_top_left() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -637,7 +641,7 @@ fn test_rotated_text_top_left() {
         Anchor::TopLeft,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         std::f64::consts::PI / 4.0,
     )));
@@ -650,7 +654,7 @@ fn test_rotated_text_top_left() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -669,7 +673,7 @@ fn test_rotated_text_top_right() {
         Anchor::TopRight,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         0.0,
     )));
@@ -682,7 +686,7 @@ fn test_rotated_text_top_right() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -695,7 +699,7 @@ fn test_rotated_text_top_right() {
         Anchor::TopRight,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         std::f64::consts::PI / 4.0,
     )));
@@ -708,7 +712,7 @@ fn test_rotated_text_top_right() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -727,7 +731,7 @@ fn test_rotated_text_right() {
         Anchor::Right,
         [0.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         std::f64::consts::FRAC_PI_2,
     )));
@@ -740,7 +744,7 @@ fn test_rotated_text_right() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -753,7 +757,7 @@ fn test_rotated_text_right() {
         Anchor::Right,
         [30.0, 0.0],
         [0.0, 0.0],
-        black.clone(),
+        black,
         20.0,
         std::f64::consts::FRAC_PI_2,
     )));
@@ -766,7 +770,7 @@ fn test_rotated_text_right() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -864,8 +868,10 @@ fn test_circle_in_square() {
     let shape = Shape::new(vec![contour, hole]).unwrap();
 
     // Set the background_color to blue
-    let mut style = Style::default();
-    style.background_color = Color::new(0.0, 0.0, 1.0, 1.0);
+    let style = Style {
+        background_color: Color::new(0.0, 0.0, 1.0, 1.0),
+        ..Default::default()
+    };
     let view = Viewport::from_bounded_entity(&shape, SideLength::Long(500));
 
     assert!(
@@ -876,7 +882,7 @@ fn test_circle_in_square() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -891,8 +897,10 @@ fn test_two_shapes() {
     let shape_outer = Shape::new(vec![contour]).unwrap();
 
     // Set the background_color to blue
-    let mut style_inner = Style::default();
-    style_inner.background_color = Color::new(0.0, 0.0, 1.0, 1.0);
+    let style_inner = Style {
+        background_color: Color::new(0.0, 0.0, 1.0, 1.0),
+        ..Default::default()
+    };
 
     let segment: Segment =
         ArcSegment::from_center_radius_start_sweep_angle([0.0, 0.0], 0.5, 0.0, TAU)
@@ -902,8 +910,10 @@ fn test_two_shapes() {
     let shape_inner = Shape::new(vec![contour]).unwrap();
 
     // Set the background_color to green
-    let mut style_outer = Style::default();
-    style_outer.background_color = Color::new(0.0, 1.0, 0.0, 1.0);
+    let style_outer = Style {
+        background_color: Color::new(0.0, 1.0, 0.0, 1.0),
+        ..Default::default()
+    };
 
     let view = Viewport::from_bounded_entities(
         [
@@ -924,7 +934,7 @@ fn test_two_shapes() {
                 cr.paint()?;
                 shape_outer.draw(&style_outer, cr)?;
                 shape_inner.draw(&style_inner, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -941,8 +951,10 @@ fn test_quarter_arc() {
             .into();
     let polysegment = Polysegment::from_iter(vec![segment]);
 
-    let mut style = Style::default();
-    style.line_width = 3.0;
+    let mut style = Style {
+        line_width: 3.0,
+        ..Default::default()
+    };
 
     let view = Viewport::from_bounding_box(&BoundingBox::from(&polysegment), SideLength::Long(500));
 
@@ -954,7 +966,7 @@ fn test_quarter_arc() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 polysegment.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -980,7 +992,7 @@ fn test_quarter_arc() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -1014,8 +1026,10 @@ fn test_block_with_fillets() {
 
     let mut shape = Shape::new(vec![polysegment.into()]).unwrap();
 
-    let mut style = Style::default();
-    style.background_color = Color::new(1.0, 0.0, 0.0, 1.0);
+    let mut style = Style {
+        background_color: Color::new(1.0, 0.0, 0.0, 1.0),
+        ..Default::default()
+    };
 
     let mut bb = BoundingBox::from(&shape);
     bb.scale(1.1);
@@ -1031,7 +1045,7 @@ fn test_block_with_fillets() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -1056,7 +1070,7 @@ fn test_block_with_fillets() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -1081,7 +1095,7 @@ fn test_block_with_fillets() {
                 cr.set_source_rgb(1.0, 1.0, 1.0);
                 cr.paint()?;
                 shape.draw(&style, cr)?;
-                return Ok(());
+                Ok(())
             },
             0.99
         )
@@ -1106,9 +1120,11 @@ fn test_line_style() {
             angle: 0.0,
         };
 
-        let mut style = Style::default();
-        style.line_width = 2.0;
-        style.line_cap = cairo::LineCap::Butt;
+        let mut style = Style {
+            line_width: 2.0,
+            line_cap: cairo::LineCap::Butt,
+            ..Default::default()
+        };
 
         let segment = LineSegment::new([0.1, 0.5], [0.7, 0.5]).unwrap();
         txt.text = "Solid".into();
@@ -1134,7 +1150,7 @@ fn test_line_style() {
         style.text = Some(Box::new(txt.clone()));
         segment.draw(&style, cr)?;
 
-        return Ok(());
+        Ok(())
     }
 
     let view = Viewport::from_bounding_box(

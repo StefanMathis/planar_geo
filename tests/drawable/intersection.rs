@@ -25,16 +25,20 @@ fn test_intersection_visualization() {
         SideLength::Long(500),
     );
 
-    let mut style = Style::default();
-    style.line_color = Color::new(0.0, 0.0, 0.0, 1.0);
-    style.line_width = 2.0;
-    style.line_style = LineStyle::Solid;
-    style.background_color = Color::from_rgba8(144, 213, 255, 255);
+    let style = Style {
+        line_color: Color::new(0.0, 0.0, 0.0, 1.0),
+        line_width: 2.0,
+        line_style: LineStyle::Solid,
+        background_color: Color::from_rgba8(144, 213, 255, 255),
+        ..Default::default()
+    };
 
-    let mut intersected_segments_style = Style::default();
-    intersected_segments_style.line_color = Color::new(1.0, 1.0, 0.0, 1.0);
-    intersected_segments_style.line_width = 3.0;
-    intersected_segments_style.line_style = LineStyle::Solid;
+    let intersected_segments_style = Style {
+        line_color: Color::new(1.0, 1.0, 0.0, 1.0),
+        line_width: 3.0,
+        line_style: LineStyle::Solid,
+        ..Default::default()
+    };
 
     let intersection_style = IntersectionStyle::default();
 
@@ -57,7 +61,7 @@ fn test_intersection_visualization() {
             )?;
         }
 
-        return Ok(());
+        Ok(())
     };
 
     assert!(

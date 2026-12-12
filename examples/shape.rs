@@ -6,7 +6,7 @@ use std::path::PathBuf;
 pub const UNSCALED_FONT_SIZE: f64 = 16.0;
 
 fn file_path(filename: &str) -> PathBuf {
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/{filename}.svg"));
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("docs/img/{filename}.svg"))
 }
 
 fn main() {
@@ -46,10 +46,12 @@ fn main() {
     let mut shape_draw = shape;
     shape_draw.line_reflection([0.0, 0.0], [1.0, 0.0]);
 
-    let mut style = Style::default();
-    style.background_color = Color::from_rgba8(144, 213, 255, 255);
-    style.line_color = Color::new(0.0, 0.0, 0.0, 1.0);
-    style.line_width = 2.0;
+    let style = Style {
+        background_color: Color::from_rgba8(144, 213, 255, 255),
+        line_color: Color::new(0.0, 0.0, 0.0, 1.0),
+        line_width: 2.0,
+        ..Default::default()
+    };
 
     let mut bb = BoundingBox::from(&shape_draw);
     bb.scale(1.1);
@@ -60,7 +62,7 @@ fn main() {
     view.write_to_file(&fp, |cr| {
         cr.set_source_rgb(1.0, 1.0, 1.0);
         cr.paint()?;
-        return shape_draw.draw(&style, cr);
+        shape_draw.draw(&style, cr)
     })
     .expect("image creation failed");
 }

@@ -15,7 +15,8 @@ around.
 There are two geometric types which cannot be drawn:
 - The "point" type `[f64; 2]` (because it has no size)
 - The [`Line`](crate::line::Line) (because it has an infinite length and cannot
-be drawn onto a finite canvas)
+  be drawn onto a finite canvas)
+
 For these types, the `draw` method simply returns `Ok(())`
  */
 
@@ -83,14 +84,14 @@ impl Transformation for Drawable {
         self.geometry.scale(factor);
     }
 
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
         self.geometry.line_reflection(start, stop);
     }
 }
 
 impl ToBoundingBox for Drawable {
     fn bounding_box(&self) -> BoundingBox {
-        (&self.geometry).bounding_box()
+        self.geometry.bounding_box()
     }
 }
 
@@ -99,10 +100,10 @@ where
     I: Into<Geometry>,
 {
     fn from(value: (I, Style)) -> Self {
-        return Drawable {
+        Drawable {
             geometry: value.0.into(),
             style: value.1,
-        };
+        }
     }
 }
 
@@ -124,10 +125,10 @@ impl From<Text> for Drawable {
             text: Some(Box::new(value)),
         };
 
-        return Drawable {
+        Drawable {
             geometry: [0.0, 0.0].into(),
             style,
-        };
+        }
     }
 }
 
@@ -189,25 +190,25 @@ impl<'a> DrawableRef<'a> {
 
 impl<'a> ToBoundingBox for DrawableRef<'a> {
     fn bounding_box(&self) -> BoundingBox {
-        return self.geometry.bounding_box();
+        self.geometry.bounding_box()
     }
 }
 
 impl<'a> From<DrawableRef<'a>> for Drawable {
     fn from(value: DrawableRef<'a>) -> Self {
-        return Drawable {
+        Drawable {
             geometry: value.geometry.into(),
             style: value.style,
-        };
+        }
     }
 }
 
 impl<'a> From<&'a Drawable> for DrawableRef<'a> {
     fn from(value: &'a Drawable) -> Self {
-        return DrawableRef {
+        DrawableRef {
             geometry: (&value.geometry).into(),
             style: value.style.clone(),
-        };
+        }
     }
 }
 
@@ -216,10 +217,10 @@ where
     I: Into<GeometryRef<'a>>,
 {
     fn from(value: (I, Style)) -> Self {
-        return DrawableRef {
+        DrawableRef {
             geometry: value.0.into(),
             style: value.1,
-        };
+        }
     }
 }
 
@@ -264,34 +265,34 @@ impl<'a> DrawableCow<'a> {
 
 impl<'a> ToBoundingBox for DrawableCow<'a> {
     fn bounding_box(&self) -> BoundingBox {
-        return self.geometry.bounding_box();
+        self.geometry.bounding_box()
     }
 }
 
 impl<'a> From<&'a Drawable> for DrawableCow<'a> {
     fn from(value: &'a Drawable) -> Self {
-        return DrawableCow {
+        DrawableCow {
             geometry: (&value.geometry).into(),
             style: value.style.clone(),
-        };
+        }
     }
 }
 
 impl<'a> From<&'a DrawableCow<'a>> for DrawableRef<'a> {
     fn from(value: &'a DrawableCow<'a>) -> Self {
-        return DrawableRef {
+        DrawableRef {
             geometry: (&value.geometry).into(),
             style: value.style.clone(),
-        };
+        }
     }
 }
 
 impl<'a> From<DrawableCow<'a>> for Drawable {
     fn from(value: DrawableCow<'a>) -> Self {
-        return Drawable {
+        Drawable {
             geometry: value.geometry.into(),
             style: value.style,
-        };
+        }
     }
 }
 
@@ -300,9 +301,9 @@ where
     I: Into<GeometryCow<'a>>,
 {
     fn from(value: (I, Style)) -> Self {
-        return DrawableCow {
+        DrawableCow {
             geometry: value.0.into(),
             style: value.1,
-        };
+        }
     }
 }

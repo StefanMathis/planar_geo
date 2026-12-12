@@ -424,7 +424,7 @@ pub trait Transformation {
     approxim::assert_abs_diff_eq!(pt, [1.0, 5.0], epsilon = 1e-15);
     ```
      */
-    fn point_reflection(&mut self, point: [f64; 2]) -> () {
+    fn point_reflection(&mut self, point: [f64; 2]) {
         self.rotate(point, std::f64::consts::PI);
     }
 }
@@ -446,7 +446,7 @@ impl Transformation for [f64; 2] {
         *self = [self[0] * factor, self[1] * factor];
     }
 
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
         // Treatment of special case: vertical line
         if start[0] == stop[0] {
             *self = [-self[0] + 2.0 * start[0], self[1]];
@@ -488,7 +488,7 @@ impl Transformation for BoundingBox {
         BoundingBox::scale(self, factor);
     }
 
-    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) -> () {
+    fn line_reflection(&mut self, start: [f64; 2], stop: [f64; 2]) {
         let mut ll = [self.xmin(), self.ymin()];
         let mut ul = [self.xmin(), self.xmax()];
         let mut lr = [self.xmax(), self.ymin()];
@@ -537,7 +537,7 @@ impl CentroidData {
 
 impl From<CentroidData> for [f64; 2] {
     fn from(value: CentroidData) -> Self {
-        return value.centroid().unwrap_or([0.0, 0.0]);
+        value.centroid().unwrap_or([0.0, 0.0])
     }
 }
 
@@ -549,10 +549,10 @@ pub(crate) struct Rotation2 {
 
 impl Rotation2 {
     pub(crate) fn new(angle: f64) -> Self {
-        return Self {
+        Self {
             sin: angle.sin(),
             cos: angle.cos(),
-        };
+        }
     }
 }
 
@@ -560,9 +560,9 @@ impl std::ops::Mul<[f64; 2]> for Rotation2 {
     type Output = [f64; 2];
 
     fn mul(self, rhs: [f64; 2]) -> Self::Output {
-        return [
+        [
             rhs[0] * self.cos - rhs[1] * self.sin,
             rhs[0] * self.sin + rhs[1] * self.cos,
-        ];
+        ]
     }
 }

@@ -624,8 +624,8 @@ fn test_contains_point_core_contour() {
         ArcSegment::from_center_radius_start_sweep_angle(
             [0.148, 0.002749999999999999],
             0.001999999999999999,
-            3.141592653589793,
-            1.5707963267948966,
+            PI,
+            FRAC_PI_2,
         )
         .unwrap()
         .into(),
@@ -652,7 +652,7 @@ fn test_contains_point_core_contour() {
             [0.0019999999999999996, 0.002749999999999999],
             0.001999999999999999,
             4.71238898038469,
-            1.5707963267948966,
+            FRAC_PI_2,
         )
         .unwrap()
         .into(),
@@ -879,7 +879,7 @@ fn test_self_intersection() {
             -1.0881762133641695,
         )
         .unwrap();
-        let c: Contour = Polysegment::from_iter([arc1.into(), arc2.into()].into_iter()).into();
+        let c: Contour = Polysegment::from_iter([arc1.into(), arc2.into()]).into();
         let intersections = c.intersections_contour(&c);
         assert_eq!(intersections.count(), 0);
     }
@@ -2017,8 +2017,8 @@ fn test_contains_segments() {
         ArcSegment::from_center_radius_start_sweep_angle(
             [0.148, 0.002749999999999999],
             0.001999999999999999,
-            3.141592653589793,
-            1.5707963267948966,
+            PI,
+            FRAC_PI_2,
         )
         .unwrap()
         .into(),
@@ -2045,7 +2045,7 @@ fn test_contains_segments() {
             [0.0019999999999999996, 0.002749999999999999],
             0.001999999999999999,
             4.71238898038469,
-            1.5707963267948966,
+            FRAC_PI_2,
         )
         .unwrap()
         .into(),
@@ -2094,7 +2094,7 @@ fn test_contains_segments() {
                 [0.014499999999999999, 0.002749999999999999],
                 0.001999999999999999,
                 4.71238898038469,
-                1.5707963267948966,
+                FRAC_PI_2,
             )
             .unwrap(),
         )
@@ -2159,8 +2159,8 @@ fn test_contains_segments() {
             &ArcSegment::from_center_radius_start_sweep_angle(
                 [0.010499999999999999, 0.002749999999999999],
                 0.001999999999999999,
-                3.141592653589793,
-                1.5707963267948966,
+                PI,
+                FRAC_PI_2,
             )
             .unwrap(),
         )
@@ -2233,7 +2233,7 @@ fn test_overlaps_arc_segment() {
         ]));
         for (center, start_angle) in [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
             .into_iter()
-            .zip([0.0, FRAC_PI_2, 2.0 * FRAC_PI_2, 3.0 * FRAC_PI_2].into_iter())
+            .zip([0.0, FRAC_PI_2, 2.0 * FRAC_PI_2, 3.0 * FRAC_PI_2])
         {
             assert!(
                 c.contains_any(

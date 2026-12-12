@@ -3,7 +3,7 @@ use planar_geo::prelude::*;
 use std::path::PathBuf;
 
 fn file_path(filename: &str) -> PathBuf {
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(&format!("docs/img/{filename}.svg"));
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("docs/img/{filename}.svg"))
 }
 
 fn main() {
@@ -19,17 +19,21 @@ fn main() {
     let underlying = Polysegment::from_points(points);
     let fillet_chain = Polysegment::from_fillet_chain(points, radii);
 
-    let mut underlying_style = Style::default();
-    underlying_style.line_color = Color {
-        r: 0.3,
-        g: 0.3,
-        b: 0.3,
-        a: 1.0,
+    let underlying_style = Style {
+        line_color: Color {
+            r: 0.3,
+            g: 0.3,
+            b: 0.3,
+            a: 1.0,
+        },
+        line_width: 2.0,
+        line_style: LineStyle::default_dashed(),
+        ..Default::default()
     };
-    underlying_style.line_width = 2.0;
-    underlying_style.line_style = LineStyle::default_dashed();
-    let mut fillet_chain_style = Style::default();
-    fillet_chain_style.line_width = 2.0;
+    let fillet_chain_style = Style {
+        line_width: 2.0,
+        ..Default::default()
+    };
 
     let mut bb = BoundingBox::from_points(points.iter().cloned()).expect("has points");
     bb.scale(1.01);
@@ -43,7 +47,7 @@ fn main() {
         underlying.draw(&underlying_style, cr)?;
         fillet_chain.draw(&fillet_chain_style, cr)?;
 
-        return Ok(());
+        Ok(())
     })
     .expect("image creation failed");
 }

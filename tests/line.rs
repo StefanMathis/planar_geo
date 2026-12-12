@@ -1,6 +1,5 @@
 use std::f64::consts::{FRAC_PI_4, PI};
 
-use approxim;
 use planar_geo::prelude::*;
 
 #[test]
